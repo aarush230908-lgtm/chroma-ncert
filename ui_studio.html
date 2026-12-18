@@ -1,0 +1,4956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chroma NCERT</title>
+  <style>
+    :root {
+      --bg-canvas: #0B101E;
+      --surface-bar: rgba(18, 25, 43, 0.92);
+      --surface-popover: rgba(28, 38, 62, 0.88);
+      --surface-card: #12192B;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #00D2FF;
+      --accent-glow: rgba(0, 210, 255, 0.45);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      animation: appEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes appEnter {
+      from { opacity: 0; transform: scale(0.985); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* Sleek Compact 4cm x 8cm Startup Video Transition Overlay */
+    .startup-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(6, 10, 20, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow: hidden;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .startup-splash.done {
+      opacity: 0;
+      transform: scale(1.02);
+      pointer-events: none;
+    }
+
+    .splash-card {
+      width: 8cm;
+      height: 4cm;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #060A14;
+      border: 1px solid rgba(0, 210, 255, 0.38);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), 0 0 26px rgba(0, 210, 255, 0.2);
+      animation: popSpring 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .splash-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .splash-skip {
+      height: 26px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 25, 43, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .splash-skip:hover {
+      background: rgba(0, 210, 255, 0.16);
+      border-color: rgba(0, 210, 255, 0.45);
+      color: var(--accent);
+    }
+
+    /* Frameless Top Bar */
+    .topbar {
+      position: relative;
+      height: 48px;
+      padding: 0 10px 0 14px;
+      background: var(--surface-bar);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+
+    .top-left, .top-center, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .top-left { flex: 1 1 auto; }
+    .top-center { flex: 0 0 auto; }
+    .top-right { flex: 1 1 auto; justify-content: flex-end; }
+
+    body.on-home .reader-only {
+      display: none !important;
+    }
+
+    @media (max-width: 1120px) {
+      .home-logo-btn .home-lbl { display: none; }
+      .home-logo-btn { padding: 0 5px; }
+      .pdf-filename { max-width: 120px; }
+      .autosave-chip { display: none !important; }
+    }
+
+    .drag-spacer {
+      flex: 1;
+      height: 100%;
+      min-width: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .pdf-filename {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .pdf-filename.empty {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 7px;
+    }
+
+    .btn.active-tint {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+      color: #FDE68A;
+    }
+
+    .btn-neon {
+      background: var(--accent);
+      color: #06131F;
+      border-color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.35);
+    }
+
+    .btn-neon:hover:not(:disabled) {
+      background: #2BE0FF;
+      border-color: #2BE0FF;
+      box-shadow: 0 0 20px rgba(0, 210, 255, 0.55);
+    }
+
+    .cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .cluster .btn-icon {
+      border: none;
+      background: transparent;
+      width: 26px;
+      height: 26px;
+    }
+
+    .cluster .btn-icon:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .page-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .page-input {
+      width: 34px;
+      height: 22px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      text-align: center;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .page-input:focus {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.08);
+    }
+
+    .zoom-readout {
+      min-width: 44px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .win-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 4px;
+      padding-left: 6px;
+      border-left: 1px solid var(--border-subtle);
+    }
+
+    .win-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .win-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-primary);
+    }
+
+    .win-btn.close:hover {
+      background: #EF4444;
+      color: #FFFFFF;
+    }
+
+    /* 2px Glowing Progress Bar along bottom edge of Top Bar */
+    .top-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: transparent;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .top-progress-track.active {
+      opacity: 1;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent), 0 0 4px var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    /* Compact Floating Status Pill during Auto-Highlight */
+    .status-pill {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--surface-popover);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 210, 255, 0.15);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+    }
+
+    .status-pill.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.75); }
+    }
+
+    .status-stop {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-stop:hover {
+      background: rgba(239, 68, 68, 0.25);
+      color: #FCA5A5;
+    }
+
+    /* Main Workspace: Collapsible Left Rail + Centered PDF Canvas */
+    .workspace {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .left-rail {
+      width: 136px;
+      background: var(--surface-card);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.22s ease, border-color 0.22s ease;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .left-rail.collapsed {
+      width: 0;
+      border-right-color: transparent;
+    }
+
+    .thumb-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .thumb-item {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .thumb-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .thumb-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.08);
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.18);
+    }
+
+    .thumb-img-wrap {
+      width: 96px;
+      aspect-ratio: 0.73;
+      background: #1A233A;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .thumb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-num {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .thumb-item.active .thumb-num {
+      color: var(--accent);
+    }
+
+    /* Collapse Rail Toggle Button */
+    .rail-toggle {
+      position: absolute;
+      top: 14px;
+      left: 136px;
+      width: 22px;
+      height: 36px;
+      border-radius: 0 8px 8px 0;
+      border: 1px solid var(--border-subtle);
+      border-left: none;
+      background: var(--surface-bar);
+      backdrop-filter: blur(16px);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      transition: left 0.22s ease, color 0.15s, background 0.15s;
+    }
+
+    .rail-toggle.collapsed {
+      left: 0;
+    }
+
+    .rail-toggle:hover {
+      color: var(--accent);
+      background: var(--surface-popover);
+    }
+
+    /* Centered PDF Canvas */
+    .canvas-scroll {
+      flex: 1;
+      overflow: auto;
+      background: var(--bg-canvas);
+      scroll-behavior: smooth;
+      position: relative;
+      padding: 26px 28px 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 380px;
+      padding: 32px;
+      border-radius: 16px;
+      background: rgba(18, 25, 43, 0.72);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(16px);
+    }
+
+    .empty-state img {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .empty-state h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    /* Individual PDF Page Wrapper */
+    .pdf-page {
+      position: relative;
+      background: #FFFFFF;
+      border-radius: 6px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pdf-page.eye-care::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 224, 170, 0.26);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .page-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .page-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748B;
+      font-size: 12px;
+      background: #161F33;
+    }
+
+    /* Highlight Overlay Layer: mix-blend-mode: multiply at user opacity (default 38%) */
+    .hl-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      isolation: auto;
+    }
+
+    .hl-group {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .hl-rect {
+      position: absolute;
+      border-radius: 2px;
+      mix-blend-mode: multiply;
+      opacity: var(--hl-opacity, 0.38);
+      pointer-events: auto;
+      cursor: inherit;
+      transition: filter 0.12s;
+    }
+
+    .pdf-page.eraser-mode .hl-rect:hover {
+      outline: 1.5px solid #FF4D6D;
+      cursor: crosshair;
+    }
+
+    /* Formula Boxes, Variable Ticks, PYQ Badges & Margin Flowcharts */
+    .annot-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .formula-rect {
+      position: absolute;
+      border: 1.5px solid rgba(217, 20, 46, 0.88);
+      border-radius: 2px;
+    }
+
+    .var-check {
+      position: absolute;
+      color: #D9142E;
+      font-weight: 900;
+      font-size: 12px;
+      line-height: 1;
+      transform: translate(-110%, -15%);
+    }
+
+    .pyq-tag {
+      position: absolute;
+      background: rgba(255, 235, 240, 0.96);
+      color: #D9142E;
+      border: 0.5px solid rgba(217, 20, 46, 0.45);
+      border-radius: 2px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.1;
+      overflow: hidden;
+    }
+
+    .margin-card {
+      position: absolute;
+      background: rgba(247, 240, 255, 0.95);
+      color: #59148C;
+      border: 0.75px solid rgba(90, 20, 140, 0.35);
+      border-radius: 4px;
+      padding: 3px 5px;
+      line-height: 1.25;
+      overflow: hidden;
+      pointer-events: auto;
+      cursor: grab;
+      z-index: 6;
+      transition: box-shadow 0.14s, border-color 0.14s;
+      user-select: none;
+    }
+
+    .margin-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.24);
+    }
+
+    .margin-card.dragging {
+      cursor: grabbing;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), 0 0 0 1.5px var(--accent);
+      z-index: 14;
+    }
+
+    .pdf-page.eraser-mode .margin-card:hover {
+      outline: 1.5px solid #FF4D6D;
+      cursor: crosshair;
+    }
+
+    .margin-card.mnemonic {
+      background: rgba(255, 243, 230, 0.95);
+      color: #BF2619;
+      border-color: rgba(191, 38, 25, 0.35);
+    }
+
+    /* Interactive Selection Layer */
+    .interact-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      cursor: text;
+    }
+
+    .pdf-page.eraser-mode .interact-layer {
+      cursor: crosshair;
+      pointer-events: none;
+    }
+
+    .drag-preview-rect {
+      position: absolute;
+      border-radius: 2px;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .drag-free-box {
+      position: absolute;
+      border: 1px dashed rgba(0, 210, 255, 0.8);
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Floating Bottom Pill */
+    .bottom-dock {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bottom-dock.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .bottom-pill {
+      background: var(--surface-popover);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      border-radius: 999px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pill-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-subtle);
+      margin: 0 2px;
+    }
+
+    .swatches-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 4px 12px 4px;
+      margin-bottom: -10px;
+      max-width: min(380px, 36vw);
+      overflow-x: auto;
+      overflow-y: visible;
+      scrollbar-width: none;
+    }
+
+    .swatches-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .swatch-btn {
+      position: relative;
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .swatch-add-btn {
+      width: 21px;
+      height: 21px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(0, 210, 255, 0.55);
+      background: rgba(0, 210, 255, 0.08);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s, background 0.14s, border-color 0.14s;
+    }
+
+    .swatch-add-btn:hover {
+      transform: scale(1.14);
+      background: rgba(0, 210, 255, 0.2);
+      border-color: var(--accent);
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.14);
+    }
+
+    .swatch-btn.active {
+      border-color: #FFFFFF;
+      transform: scale(1.14);
+    }
+
+    .swatch-key {
+      position: absolute;
+      bottom: -11px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .bottom-pill:hover .swatch-key {
+      opacity: 1;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(11, 16, 30, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.16s, color 0.16s, transform 0.12s;
+    }
+
+    .mode-btn:active {
+      transform: scale(0.96);
+    }
+
+    .mode-btn.active {
+      background: rgba(0, 210, 255, 0.18);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(0, 210, 255, 0.35);
+    }
+
+    .opacity-badge {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .opacity-badge:hover, .opacity-badge.open {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0, 210, 255, 0.1);
+    }
+
+    /* Compact Popovers */
+    @keyframes popSpring {
+      from { opacity: 0; transform: translateY(6px) scale(0.975); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes popCenterSpring {
+      from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.975); }
+      to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    @keyframes bookRise {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .popover {
+      width: 340px;
+      background: var(--surface-popover);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+      border-radius: 14px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .popover.open {
+      display: flex;
+      animation: popSpring 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .page-popover.open {
+      animation: popCenterSpring 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .api-popover {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      width: 320px;
+      z-index: 65;
+    }
+
+    .update-btn {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      gap: 5px;
+    }
+
+    .upd-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #00D2FF;
+      box-shadow: 0 0 8px #00D2FF;
+      display: none;
+    }
+
+    .update-btn.has-update {
+      border-color: rgba(0, 210, 255, 0.55);
+      color: var(--accent);
+      background: rgba(0, 210, 255, 0.14);
+    }
+
+    .update-btn.has-update .upd-dot {
+      display: inline-block;
+    }
+
+    .update-popover {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      width: 356px;
+      z-index: 66;
+    }
+
+    .upd-status-card {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(11, 16, 30, 0.58);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .upd-notes {
+      max-height: 92px;
+      overflow-y: auto;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 7px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+    }
+
+    .upd-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .upd-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #00A8CC, #00D2FF);
+      box-shadow: 0 0 10px rgba(0, 210, 255, 0.6);
+      transition: width 0.2s ease-out;
+    }
+
+    .pop-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .add-swatch-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 210, 255, 0.22);
+      background: rgba(11, 16, 30, 0.52);
+    }
+
+    .add-swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .add-swatch-row input[type="color"] {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .quick-color-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .quick-chip {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+
+    .quick-chip:hover, .quick-chip.selected {
+      transform: scale(1.18);
+      border-color: #FFFFFF;
+    }
+
+    .swatch-del-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-size: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .swatch-del-btn:hover {
+      background: rgba(239, 68, 68, 0.22);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .swatch-custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .swatch-custom-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch-custom-item .k-tag {
+      width: 16px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .swatch-custom-item input[type="color"] {
+      width: 26px;
+      height: 24px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .pop-input {
+      flex: 1;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(11, 16, 30, 0.65);
+      color: var(--text-primary);
+      padding: 0 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .pop-input:focus {
+      border-color: var(--accent);
+    }
+
+    .pop-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .autosave-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .autosave-chip.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .autosave-chip.saved {
+      color: #5EEAD4;
+      border-color: rgba(94, 234, 212, 0.25);
+      background: rgba(94, 234, 212, 0.08);
+    }
+
+    .autosave-chip.saving {
+      color: var(--accent);
+      border-color: rgba(0, 210, 255, 0.35);
+    }
+
+    .lib-popover {
+      position: fixed;
+      top: 56px;
+      left: 14px;
+      width: 340px;
+      z-index: 65;
+    }
+
+    .save-popover {
+      position: fixed;
+      top: 56px;
+      right: 112px;
+      width: 240px;
+      z-index: 65;
+      gap: 8px;
+    }
+
+    .lib-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .lib-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(11, 16, 30, 0.58);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .lib-item:hover {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.08);
+    }
+
+    .lib-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 2px;
+    }
+
+    .lib-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lib-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .key-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 112px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .key-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(11, 16, 30, 0.55);
+      cursor: pointer;
+      font-size: 11.5px;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .key-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .key-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.1);
+    }
+
+    .key-item-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .key-item-lbl {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .key-item-mask {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: "Cascadia Mono", "Consolas", monospace;
+    }
+
+    /* Top-Right Home Logo Button */
+    .home-logo-btn {
+      height: 30px;
+      padding: 0 9px 0 4px;
+      border-radius: 9px;
+      border: 1px solid rgba(0, 210, 255, 0.28);
+      background: rgba(0, 210, 255, 0.08);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      flex-shrink: 0;
+    }
+
+    .home-logo-btn:hover, .home-logo-btn.active {
+      background: rgba(0, 210, 255, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(0, 210, 255, 0.28);
+      color: var(--accent);
+    }
+
+    /* Home Screen: Shelf of Customizable Books */
+    .home-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: radial-gradient(circle at 20% 10%, rgba(0, 210, 255, 0.08), transparent 42%),
+                  radial-gradient(circle at 85% 90%, rgba(157, 123, 255, 0.08), transparent 45%),
+                  var(--bg-canvas);
+      overflow-y: auto;
+      padding: 28px 36px 48px;
+      display: none;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .home-screen.visible {
+      display: flex;
+      animation: popSpring 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .home-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .home-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-title-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      box-shadow: 0 6px 20px rgba(0, 210, 255, 0.18);
+    }
+
+    .home-title-wrap h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .home-title-wrap p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .home-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+      gap: 26px 22px;
+      align-items: start;
+    }
+
+    .book-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+      animation: bookRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .book-cover-3d {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 0.72;
+      border-radius: 5px 12px 12px 5px;
+      padding: 16px 14px 16px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        4px 4px 0 #E2E8F0,
+        5px 5px 0 rgba(15, 23, 42, 0.35),
+        8px 8px 0 #CBD5E1,
+        0 18px 34px rgba(0, 0, 0, 0.55);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .book-card:hover .book-cover-3d {
+      transform: translateY(-6px);
+      box-shadow:
+        4px 4px 0 #E2E8F0,
+        5px 5px 0 rgba(15, 23, 42, 0.35),
+        8px 8px 0 #CBD5E1,
+        0 26px 44px rgba(0, 0, 0, 0.72),
+        0 0 22px rgba(0, 210, 255, 0.22);
+    }
+
+    .book-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 13px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.42) 0%, rgba(255,255,255,0.16) 48%, rgba(0,0,0,0.32) 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 3;
+    }
+
+    .book-pattern-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      z-index: 1;
+    }
+
+    .book-pattern-layer.pat-grid {
+      background-image: linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .book-pattern-layer.pat-dots {
+      background-image: radial-gradient(rgba(255,255,255,0.6) 1.2px, transparent 1.2px);
+      background-size: 12px 12px;
+    }
+
+    .book-pattern-layer.pat-stripes {
+      background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.28) 0 4px, transparent 4px 12px);
+    }
+
+    .book-pattern-layer.pat-circuit {
+      background-image: radial-gradient(circle at 25% 25%, rgba(255,255,255,0.35) 2px, transparent 2px),
+                        linear-gradient(90deg, rgba(255,255,255,0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .book-img-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+
+    .book-img-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8,12,24,0.45) 0%, rgba(8,12,24,0.78) 100%);
+      z-index: 1;
+    }
+
+    .book-cover-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .book-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .book-card-tools {
+      display: flex;
+      gap: 4px;
+      opacity: 0.68;
+      transition: opacity 0.16s, transform 0.16s;
+    }
+
+    .book-card:hover .book-card-tools {
+      opacity: 1;
+    }
+
+    .book-tool-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(11, 16, 30, 0.78);
+      color: #F8FAFC;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .book-tool-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .book-tool-btn.del:hover {
+      border-color: #EF4444;
+      color: #FCA5A5;
+    }
+
+    .book-cover-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .book-accent-bar {
+      width: 38px;
+      height: 3.5px;
+      border-radius: 99px;
+    }
+
+    .book-title-txt {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #FFFFFF;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-sub-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-meta-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 2px 3px 0;
+    }
+
+    /* Book Look Customizer Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(6, 10, 20, 0.72);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-backdrop.open .book-modal {
+      animation: popSpring 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .book-modal {
+      width: 640px;
+      max-width: 96vw;
+      background: #131B2E;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .book-modal-body {
+      display: grid;
+      grid-template-columns: 185px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .book-modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .opt-pill {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .opt-pill.active {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.16);
+      color: var(--accent);
+    }
+
+    /* Left Rail Add/Delete & Page Manager Popover */
+    .rail-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .thumb-item {
+      position: relative;
+    }
+
+    .thumb-del-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: #FCA5A5;
+      font-size: 10px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+    }
+
+    .thumb-item:hover .thumb-del-btn {
+      display: inline-flex;
+    }
+
+    .thumb-del-btn:hover {
+      background: #EF4444;
+      color: #FFFFFF;
+    }
+
+    .page-popover {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 380px;
+      z-index: 65;
+    }
+
+    .page-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .page-type-card {
+      padding: 8px 6px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(11, 16, 30, 0.58);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+
+    .page-type-card:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .page-type-card.active {
+      border-color: var(--accent);
+      background: rgba(0, 210, 255, 0.14);
+      color: var(--accent);
+    }
+
+    /* Interactive Canvas Text Boxes (layered ABOVE .interact-layer so clicks focus directly) */
+    .tb-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    .pdf-page.textbox-mode .interact-layer {
+      cursor: crosshair;
+    }
+
+    .text-box-node {
+      position: absolute;
+      pointer-events: auto;
+      cursor: text;
+      border-radius: 5px;
+      border: 1px dashed rgba(148, 163, 184, 0.65);
+      display: flex;
+      flex-direction: column;
+      padding: 4px 6px;
+      z-index: 7;
+      transition: border-color 0.12s, box-shadow 0.12s;
+    }
+
+    .text-box-node:hover {
+      border-color: rgba(0, 210, 255, 0.75);
+    }
+
+    .text-box-node.selected {
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 4px 16px rgba(0, 210, 255, 0.22);
+      z-index: 12;
+    }
+
+    .text-box-node textarea {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      cursor: text;
+      font-family: "Inter", "Segoe UI Variable", sans-serif;
+      line-height: 1.32;
+      overflow: auto;
+      -webkit-user-select: text;
+      user-select: text;
+      pointer-events: auto;
+    }
+
+    .pdf-page.eraser-mode .text-box-node:hover {
+      outline: 1.5px solid #FF4D6D;
+      cursor: crosshair;
+    }
+
+    .pdf-page.eraser-mode .text-box-node textarea {
+      pointer-events: none;
+    }
+
+    .tb-toolbar {
+      position: absolute;
+      top: -32px;
+      left: 0;
+      height: 27px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: rgba(18, 25, 43, 0.96);
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      z-index: 15;
+    }
+
+    .text-box-node.selected .tb-toolbar {
+      display: flex;
+    }
+
+    .tb-drag {
+      cursor: move;
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    .tb-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .tb-mini-btn {
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tb-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tb-mini-btn.del:hover {
+      border-color: #EF4444;
+      color: #FCA5A5;
+    }
+
+    .tb-resize {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--accent);
+      border: 1px solid #06131F;
+      cursor: nwse-resize;
+      display: none;
+    }
+
+    .text-box-node.selected .tb-resize {
+      display: block;
+    }
+
+    /* Custom Dark Scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+  </style>
+</head>
+<body class="on-home">
+  <div class="startup-splash" id="startupSplash">
+    <div class="splash-card" id="splashCard">
+      <video id="splashVideo" class="splash-video" src="startup_intro.mp4" autoplay muted playsinline preload="auto"></video>
+    </div>
+    <button class="splash-skip" id="splashSkipBtn" type="button">Skip &#x203A;</button>
+  </div>
+  <div class="app">
+    <!-- Frameless Top Bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <div class="brand pywebview-drag-region">
+          <span id="pdfNameLabel" class="pdf-filename empty">Chroma NCERT</span>
+          <span id="autoSaveChip" class="autosave-chip">Auto-saved</span>
+        </div>
+        <button class="btn" id="openPdfBtn" type="button">Open PDF</button>
+        <button class="btn" id="savedLibBtn" type="button" title="Quick Switch Saved PDFs">Saved (0)</button>
+        <div class="drag-spacer pywebview-drag-region"></div>
+      </div>
+
+      <div class="top-center reader-only">
+        <div class="cluster">
+          <button class="btn btn-icon" id="prevPageBtn" type="button" title="Previous Page" disabled>&#x2039;</button>
+          <span class="page-readout">
+            <input class="page-input" id="pageInput" type="text" value="0" disabled />
+            <span>/</span>
+            <span id="totalPagesLabel">0</span>
+          </span>
+          <button class="btn btn-icon" id="nextPageBtn" type="button" title="Next Page" disabled>&#x203A;</button>
+        </div>
+
+        <button class="btn" id="pageManagerBtn" type="button" title="Add or Remove Pages in PDF" disabled style="height:28px;font-size:11.5px;padding:0 9px;">+ Pages</button>
+
+        <div class="cluster">
+          <button class="btn btn-icon" id="zoomOutBtn" type="button" title="Zoom Out" disabled>&#x2212;</button>
+          <span class="zoom-readout" id="zoomLabel">100%</span>
+          <button class="btn btn-icon" id="zoomInBtn" type="button" title="Zoom In" disabled>+</button>
+        </div>
+
+        <button class="btn btn-icon" id="eyeCareBtn" type="button" title="Toggle Eye-Care Warm Tint">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+
+      <div class="top-right">
+        <div class="drag-spacer pywebview-drag-region"></div>
+        <button class="btn update-btn" id="updateToolBtn" type="button" title="App Version &amp; Self-Updater">
+          <span class="upd-dot" id="updateBadgeDot"></span>
+          <span id="updateBtnLabel">v1.0.0</span>
+        </button>
+        <button class="btn btn-icon" id="apiKeyToolBtn" type="button" title="Change Gemini API Key &amp; AI Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+        </button>
+        <button class="btn btn-neon reader-only" id="autoHighlightBtn" type="button" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          Auto-Highlight
+        </button>
+        <button class="btn reader-only" id="savePdfBtn" type="button" disabled>Save PDF</button>
+        <button class="home-logo-btn active" id="homeLogoBtn" type="button" title="Go to Home Bookshelf">
+          <img id="appIconImg" class="brand-icon" src="app_logo.png" alt="Home" />
+          <span class="home-lbl">Home</span>
+        </button>
+        <div class="win-controls">
+          <button class="win-btn" id="minWinBtn" type="button" title="Minimize">&#x2014;</button>
+          <button class="win-btn" id="maxWinBtn" type="button" title="Maximize">&#x25A1;</button>
+          <button class="win-btn close" id="closeWinBtn" type="button" title="Close">&#x2715;</button>
+        </div>
+      </div>
+
+      <!-- 2px Glowing Neon-Blue Progress Bar -->
+      <div class="top-progress-track" id="topProgressTrack">
+        <div class="top-progress-fill" id="topProgressFill"></div>
+      </div>
+    </header>
+
+    <!-- Floating Auto-Highlight Status Pill -->
+    <div class="status-pill" id="statusPill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Highlighting Page 1 of 1...</span>
+      <button class="status-stop" id="stopAiBtn" type="button" title="Stop">&#x2715;</button>
+    </div>
+
+    <!-- Saved In-App PDFs Library Popover -->
+    <div class="popover lib-popover" id="libraryPopover">
+      <div class="pop-hdr">
+        <span>Saved PDFs in App</span>
+        <button class="status-stop" id="closeLibPopBtn" type="button">&#x2715;</button>
+      </div>
+      <div class="lib-list" id="savedLibList"></div>
+    </div>
+
+    <!-- Add / Remove Pages Popover -->
+    <div class="popover page-popover" id="pageManagerPopover">
+      <div class="pop-hdr">
+        <span>Manage PDF Pages</span>
+        <button class="status-stop" id="closePagePopBtn" type="button">&#x2715;</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span style="font-size:11px;color:var(--text-secondary);white-space:nowrap;">Insert:</span>
+        <select class="pop-input" id="insertPosSelect">
+          <option value="after">After Current Page</option>
+          <option value="before">Before Current Page</option>
+          <option value="end">At End of PDF</option>
+        </select>
+        <select class="pop-input" id="paperTintSelect" style="max-width:108px;">
+          <option value="white">White</option>
+          <option value="cream">Cream</option>
+          <option value="blue">Soft Blue</option>
+        </select>
+      </div>
+      <div class="page-type-grid" id="pageTypeGrid">
+        <button class="page-type-card active" data-ptype="lined" type="button"><span>☰</span><span>Ruled Lined</span></button>
+        <button class="page-type-card" data-ptype="blank" type="button"><span>▯</span><span>Blank Page</span></button>
+        <button class="page-type-card" data-ptype="grid" type="button"><span>#</span><span>Graph Grid</span></button>
+        <button class="page-type-card" data-ptype="dotted" type="button"><span>⋮</span><span>Dot Matrix</span></button>
+        <button class="page-type-card" data-ptype="cornell" type="button"><span>◫</span><span>Cornell Notes</span></button>
+        <button class="page-type-card" data-ptype="formula" type="button"><span>∑</span><span>Formula Sheet</span></button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input class="pop-input" id="newPageTitleInput" type="text" placeholder="Optional page heading (e.g. Hormone Flow)" />
+        <button class="btn btn-neon" id="insertPageBtn" type="button" style="height:28px;font-size:11.5px;">+ Insert Page</button>
+      </div>
+      <div class="pop-footer">
+        <span id="pageMgrInfoLbl" style="font-size:11px;color:var(--text-muted);">Current: Page 1</span>
+        <button class="btn" id="deleteCurPageBtn" type="button" style="height:26px;font-size:11px;border-color:rgba(239,68,68,0.45);color:#FCA5A5;">Remove Current Page</button>
+      </div>
+    </div>
+
+    <!-- Save Options Popover -->
+    <div class="popover save-popover" id="savePopover">
+      <div class="pop-hdr">
+        <span>Save Options</span>
+        <button class="status-stop" id="closeSavePopBtn" type="button">&#x2715;</button>
+      </div>
+      <button class="btn btn-neon" id="saveInAppBtn" type="button" style="width:100%;height:32px;">Save in App (Ctrl+S)</button>
+      <button class="btn" id="exportPdfAsBtn" type="button" style="width:100%;height:32px;">Export PDF As...</button>
+    </div>
+
+    <!-- Gemini Multi-API-Key Vault & AI Settings Popover -->
+    <div class="popover api-popover" id="apiPopover" style="width:360px;">
+      <div class="pop-hdr">
+        <span>Gemini API Keys &amp; AI Settings</span>
+        <button class="status-stop" id="closeApiPopBtn" type="button">&#x2715;</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input class="pop-input" id="keyLabelInput" type="text" placeholder="Label (e.g. Key 2)" style="max-width:98px;" />
+        <input class="pop-input" id="apiKeyInput" type="password" placeholder="Paste Gemini API key (AIza...)" />
+        <button class="btn" id="toggleApiKeyBtn" type="button" style="height:28px;font-size:11px;padding:0 7px;">Show</button>
+        <button class="btn btn-neon" id="addApiKeyBtn" type="button" style="height:28px;font-size:11px;padding:0 9px;">+ Add</button>
+      </div>
+      <div class="key-list" id="apiKeyList"></div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-secondary);cursor:pointer;">
+        <input type="checkbox" id="optRotateKeys" checked /> Auto-switch to next stored key on 429 quota limit
+      </label>
+      <div style="display:flex;gap:6px;">
+        <select class="pop-input" id="modelSelect">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+          <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+          <option value="__custom__">Custom Model ID...</option>
+        </select>
+        <select class="pop-input" id="subjectSelect" style="max-width:128px;">
+          <option value="Auto (NCERT)">Auto (NCERT)</option>
+          <option value="Biology">Biology</option>
+          <option value="Chemistry">Chemistry</option>
+          <option value="Physics">Physics</option>
+        </select>
+      </div>
+      <input class="pop-input" id="customModelInput" type="text" placeholder="Custom model ID (e.g. gemini-3.9-flash)" style="display:none;" />
+      <div style="display:flex;gap:6px;">
+        <select class="pop-input" id="colorModeSelect" title="Topic colour coding mode">
+          <option value="hybrid">Topic + Role Hybrid (14 Colours)</option>
+          <option value="topic">By Topic / Subheading (1 colour per topic)</option>
+          <option value="role">By Study Role (14 Categories)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="font-size:11px;color:var(--text-secondary);white-space:nowrap;">Pages:</span>
+        <input class="pop-input" id="pageRangeInput" type="text" value="All" placeholder="All or 1-5" />
+        <button class="btn" type="button" onclick="document.getElementById('pageRangeInput').value='All'" style="height:26px;font-size:10.5px;padding:0 7px;">All</button>
+        <button class="btn" type="button" onclick="document.getElementById('pageRangeInput').value=String(state.currentPage||1)" style="height:26px;font-size:10.5px;padding:0 7px;">Cur</button>
+        <button class="btn" type="button" onclick="document.getElementById('pageRangeInput').value='1-3'" style="height:26px;font-size:10.5px;padding:0 7px;">1-3</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--text-secondary);">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="optPyq" checked /> Red NEET PYQ Margin Badges</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="optFormula" checked /> Red Formula Boxes &amp; Variable Checkmarks (✓)</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="optFlowchart" checked /> Blank-Side Arrow Flowcharts &amp; Mnemonics</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="optLegend" checked /> Insert Colour-Code Legend Page on Save</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="optContext" checked /> Cross-Page Context Continuity</label>
+      </div>
+      <div class="pop-footer">
+        <span id="apiKeyStatusLbl" style="font-size:11px;color:var(--text-secondary);">Saved locally</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="saveApiOnlyBtn" type="button" style="height:28px;font-size:11.5px;">Save Key</button>
+          <button class="btn btn-neon" id="confirmAutoBtn" type="button" style="height:28px;font-size:11.5px;">Start</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Self-Updater & Source Settings Popover -->
+    <div class="popover update-popover" id="updatePopover">
+      <div class="pop-hdr">
+        <span>Chroma NCERT Updates</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="updCurVerTag" style="font-size:10.5px;color:var(--accent);font-weight:700;">v1.0.0</span>
+          <button class="status-stop" id="closeUpdatePopBtn" type="button">&#x2715;</button>
+        </div>
+      </div>
+      <div class="upd-status-card">
+        <div id="updStatusText" style="font-weight:600;color:var(--text-primary);">Ready to check for updates.</div>
+        <div class="upd-notes" id="updNotesBox" style="display:none;"></div>
+        <div id="updProgressWrap" style="display:none;flex-direction:column;gap:4px;">
+          <div class="upd-progress-track"><div class="upd-progress-fill" id="updProgressFill"></div></div>
+          <div id="updProgressText" style="font-size:10.5px;color:var(--text-secondary);">Preparing download...</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" id="checkUpdateBtn" type="button" style="height:29px;font-size:11.5px;">Check Now</button>
+        <button class="btn btn-neon" id="installUpdateBtn" type="button" style="height:29px;font-size:11.5px;display:none;">Update &amp; Restart</button>
+        <button class="btn" id="updateFromFileBtn" type="button" style="height:29px;font-size:11.5px;" title="Apply a shared .exe or .zip update file">From File...</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border-subtle);padding-top:9px;">
+        <div style="font-size:11px;font-weight:600;color:var(--text-secondary);">Update Source (GitHub Releases or Custom URL)</div>
+        <input class="pop-input" id="updRepoInput" type="text" placeholder="GitHub repo (e.g. aarush230908-lgtm/chroma-ncert)" />
+        <input class="pop-input" id="updUrlInput" type="text" placeholder="Optional direct manifest URL (https://.../update_manifest.json)" />
+        <div class="pop-footer" style="margin-top:2px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);cursor:pointer;">
+            <input type="checkbox" id="optAutoUpdate" checked /> Auto-check on launch
+          </label>
+          <button class="btn" id="saveUpdateSrcBtn" type="button" style="height:26px;font-size:11px;">Save Source</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Home Screen Bookshelf View -->
+      <section class="home-screen visible" id="homeScreen">
+        <div class="home-hdr">
+          <div class="home-title-wrap">
+            <img id="homeBrandLogo" class="home-title-logo" src="app_logo.png" alt="Chroma NCERT" />
+            <div>
+              <h1>Chroma NCERT Bookshelf</h1>
+              <p>All your NCERT chapters and note books stored locally — click to study or customize any book cover.</p>
+            </div>
+          </div>
+          <div class="home-actions">
+            <button class="btn" id="homeResumeActiveBtn" type="button" style="display:none;border-color:rgba(0,210,255,0.45);color:var(--accent);">Resume Open Book</button>
+            <button class="btn btn-neon" id="homeOpenPdfBtn" type="button">+ Add / Open PDF</button>
+          </div>
+        </div>
+        <div class="books-grid" id="homeBooksGrid"></div>
+        <div class="empty-state" id="homeEmptyHint" style="display:none;">
+          <img id="emptyLogoImg" src="app_logo.png" alt="Chroma NCERT" />
+          <h2>Your Bookshelf is Empty</h2>
+          <p>Open any NCERT PDF to save it here as a customizable study book with highlights, inserted note sheets, and text boxes.</p>
+          <button class="btn btn-neon" id="emptyOpenBtn" type="button">Open First PDF</button>
+        </div>
+      </section>
+
+      <aside class="left-rail" id="leftRail">
+        <div class="rail-hdr">
+          <span>Pages</span>
+          <button class="btn" id="railAddPageBtn" type="button" style="height:22px;padding:0 7px;font-size:10.5px;">+ Add</button>
+        </div>
+        <div class="thumb-scroll" id="thumbScroll"></div>
+      </aside>
+      <button class="rail-toggle" id="railToggleBtn" type="button" title="Toggle Thumbnails">&#x2039;</button>
+
+      <main class="canvas-scroll" id="canvasScroll"></main>
+    </div>
+
+    <!-- Book Look Customizer Modal -->
+    <div class="modal-backdrop" id="bookCustomModal">
+      <div class="book-modal">
+        <div class="pop-hdr">
+          <span style="font-size:13.5px;">Customize Book Appearance</span>
+          <button class="status-stop" id="closeBookModalBtn" type="button">&#x2715;</button>
+        </div>
+        <div class="book-modal-body">
+          <div id="bookPreviewSlot"></div>
+          <div class="book-modal-form">
+            <input class="pop-input" id="bkTitleInput" type="text" placeholder="Book Title" />
+            <input class="pop-input" id="bkSubtitleInput" type="text" placeholder="Subject / Subtitle (e.g. Class 12 Biology)" />
+            <div style="font-size:11px;color:var(--text-secondary);">Cover Style</div>
+            <div class="chip-row" id="bkStyleChips">
+              <button class="opt-pill active" data-val="classic" type="button">Classic</button>
+              <button class="opt-pill" data-val="neon" type="button">Neon</button>
+              <button class="opt-pill" data-val="notebook" type="button">Notebook</button>
+              <button class="opt-pill" data-val="gradient" type="button">Gradient</button>
+              <button class="opt-pill" data-val="minimal" type="button">Minimal</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-secondary);">Texture Pattern</div>
+            <div class="chip-row" id="bkPatternChips">
+              <button class="opt-pill active" data-val="none" type="button">Smooth</button>
+              <button class="opt-pill" data-val="grid" type="button">Grid</button>
+              <button class="opt-pill" data-val="dots" type="button">Dots</button>
+              <button class="opt-pill" data-val="stripes" type="button">Stripes</button>
+              <button class="opt-pill" data-val="circuit" type="button">Circuit</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);">Cover <input id="bkCoverColor" type="color" value="#1E3A8A" style="width:28px;height:24px;border:none;background:transparent;cursor:pointer;" /></label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary);">Accent <input id="bkAccentColor" type="color" value="#00D2FF" style="width:28px;height:24px;border:none;background:transparent;cursor:pointer;" /></label>
+              <button class="btn" id="bkUploadImgBtn" type="button" style="height:26px;font-size:11px;">Upload Cover Image</button>
+              <button class="btn" id="bkClearImgBtn" type="button" style="height:26px;font-size:11px;">Clear</button>
+            </div>
+            <div style="font-size:11px;color:var(--text-secondary);">Subject Emblem</div>
+            <div class="chip-row" id="bkEmblemChips">
+              <button class="opt-pill active" data-val="📘" type="button">📘</button>
+              <button class="opt-pill" data-val="🧬" type="button">🧬</button>
+              <button class="opt-pill" data-val="⚗️" type="button">⚗️</button>
+              <button class="opt-pill" data-val="⚛️" type="button">⚛️</button>
+              <button class="opt-pill" data-val="🩺" type="button">🩺</button>
+              <button class="opt-pill" data-val="📝" type="button">📝</button>
+              <button class="opt-pill" data-val="🌿" type="button">🌿</button>
+              <button class="opt-pill" data-val="⭐" type="button">⭐</button>
+            </div>
+          </div>
+        </div>
+        <div class="pop-footer">
+          <span style="font-size:11px;color:var(--text-muted);">Saved per book in app library</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="cancelBookModalBtn" type="button">Cancel</button>
+            <button class="btn btn-neon" id="saveBookLookBtn" type="button">Save Book Look</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Bottom Pill & Customization Popover -->
+    <div class="bottom-dock" id="bottomDock">
+      <div class="popover" id="opacityPopover" style="width:376px;">
+        <div class="pop-hdr">
+          <span id="appearancePopTitle">Highlight Appearance (14 Colours)</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn" id="presetAllBtn" type="button" style="height:23px;font-size:10.5px;padding:0 7px;">All 14</button>
+            <button class="btn" id="presetFiveBtn" type="button" style="height:23px;font-size:10.5px;padding:0 7px;">Default 5</button>
+            <button class="btn" id="openAiConfigBtn" type="button" style="height:23px;font-size:10.5px;padding:0 7px;">AI Setup</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <span style="font-size:11.5px;color:var(--text-secondary);">Opacity</span>
+          <input id="opacitySlider" type="range" min="10" max="85" value="38" />
+          <span id="opacitySliderVal" style="font-size:11.5px;font-weight:700;width:34px;text-align:right;">38%</span>
+        </div>
+        <div class="add-swatch-box">
+          <div style="font-size:11px;font-weight:700;color:var(--accent);display:flex;justify-content:space-between;align-items:center;">
+            <span>+ Add Custom Colour</span>
+            <span style="font-size:10px;font-weight:500;color:var(--text-muted);">Synced to AI &amp; Topic Auto</span>
+          </div>
+          <div class="add-swatch-row">
+            <input id="newSwatchHex" type="color" value="#FF6B9D" title="Pick custom highlight colour" />
+            <input class="pop-input" id="newSwatchKey" type="text" maxlength="1" style="max-width:34px;text-align:center;text-transform:uppercase;font-weight:700;" title="Shortcut Key" placeholder="B" />
+            <input class="pop-input" id="newSwatchLabel" type="text" placeholder="Topic / Role (e.g. Hormones, Dates)" />
+            <button class="btn btn-neon" id="addCustomSwatchBtn" type="button" style="height:28px;font-size:11px;padding:0 10px;flex-shrink:0;">+ Add</button>
+          </div>
+          <div class="quick-color-chips" id="quickColorChips"></div>
+        </div>
+        <div class="swatch-custom-list" id="swatchCustomList"></div>
+        <div class="pop-footer">
+          <button class="btn" id="resetSwatchesBtn" type="button" style="height:25px;font-size:11px;">Reset Defaults</button>
+          <button class="btn btn-neon" id="closePopBtn" type="button" style="height:25px;font-size:11px;">Done</button>
+        </div>
+      </div>
+
+      <div class="bottom-pill">
+        <button class="btn btn-icon" id="undoBtn" type="button" title="Undo (Ctrl+Z)" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button class="btn btn-icon" id="redoBtn" type="button" title="Redo (Ctrl+Y)" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        </button>
+
+        <div class="pill-divider"></div>
+
+        <div class="swatches-row" id="swatchesRow"></div>
+        <button class="swatch-add-btn" id="quickAddSwatchBtn" type="button" title="Add More Colours">+</button>
+
+        <div class="pill-divider"></div>
+
+        <div class="mode-switch">
+          <button class="mode-btn active" id="modeHighlightBtn" type="button">Highlight</button>
+          <button class="mode-btn" id="modeTopicAutoBtn" type="button" title="Automatically pick highlight colour based on topic/content">Topic Auto</button>
+          <button class="mode-btn" id="modeTextBoxBtn" type="button" title="Click or drag anywhere on PDF page to add a Text Box">Text Box</button>
+          <button class="mode-btn" id="modeEraserBtn" type="button">Eraser</button>
+        </div>
+
+        <div class="pill-divider"></div>
+
+        <button class="opacity-badge" id="opacityBadgeBtn" type="button" title="Customize Colors & Opacity">38%</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SWATCHES = [
+      { id: "green",    key: "1", hex: "#22FF88", label: "Scientists, discoverers, proper names, species", enabled: true },
+      { id: "pink",     key: "2", hex: "#FF4DB8", label: "Core laws, rules, direct MCQ statements", enabled: true },
+      { id: "cyan",     key: "3", hex: "#00D2FF", label: "Scientific terms, graph shapes, classifications", enabled: true },
+      { id: "purple",   key: "4", hex: "#9D7BFF", label: "Reasons, factors, cause-and-effect chains", enabled: true },
+      { id: "yellow",   key: "5", hex: "#FFE933", label: "Supporting concepts & linking ideas", enabled: true },
+      { id: "orange",   key: "6", hex: "#FF9F43", label: "Important numbers, stats, percentages, years", enabled: true },
+      { id: "coral",    key: "7", hex: "#FF5C5C", label: "Exceptions, exclusions & common exam traps", enabled: true },
+      { id: "blue",     key: "8", hex: "#4D96FF", label: "Examples, case studies & locations", enabled: true },
+      { id: "mint",     key: "9", hex: "#2EFFD3", label: "Key definitions & formulas", enabled: true },
+      { id: "lavender", key: "0", hex: "#D68FFF", label: "Comparisons, differences & trends", enabled: true },
+      { id: "lime",     key: "L", hex: "#A3FF12", label: "Processes, cycles & sequential steps", enabled: true },
+      { id: "magenta",  key: "M", hex: "#FF2E93", label: "Diagrams, anatomy & structural parts", enabled: true },
+      { id: "amber",    key: "A", hex: "#FFC400", label: "Chemical reactions, enzymes & catalysts", enabled: true },
+      { id: "sky",      key: "S", hex: "#70E4FF", label: "Clinical notes, disorders & applications", enabled: true },
+    ];
+
+    const state = {
+      swatches: JSON.parse(JSON.stringify(DEFAULT_SWATCHES)),
+      activeSwatchIdx: 2, // neon-blue default (#00D2FF)
+      opacity: 0.38,
+      toolMode: "highlight", // "highlight" | "topic-auto" | "textbox" | "eraser"
+      viewMode: "home", // "home" | "reader"
+      selectedTbId: "",
+      selectedNewPageType: "lined",
+      editingBookId: "",
+      editingBookLook: null,
+      eyeCare: false,
+      railCollapsed: false,
+      zoom: 1.0,
+      pdfPath: "",
+      totalPages: 0,
+      currentPage: 1,
+      pageSizes: [], // [{w, h}] in PDF pts
+      pageData: {}, // idx -> { imgLoaded, imgSrc, words: [[x0,y0,x1,y1,word], ...] }
+      highlights: {}, // idx -> [{ id, colorHex, rects: [[x0,y0,x1,y1],...] }]
+      annots: {}, // idx -> { formulas:[], checks:[], pyqs:[], flowcharts:[], textboxes:[] }
+      topicMap: [],
+      undoStack: [],
+      redoStack: [],
+      isRunningAI: false,
+      nextId: 1,
+      apiKeys: [],
+      activeKeyId: "",
+      savedLibrary: [],
+      docId: "",
+    };
+
+    const BASE_PAGE_WIDTH = 740;
+    let pageObserver = null;
+    let thumbObserver = null;
+    let renderSessionId = 0;
+    const pageRenderPending = new Set();
+    const pageRenderInFlight = new Set();
+    const thumbRenderPending = new Set();
+    const thumbRenderInFlight = new Set();
+    const MAX_PAGE_CONCURRENCY = 2;
+    const MAX_THUMB_CONCURRENCY = 2;
+
+    let _splashDismissed = false;
+    function dismissSplash() {
+      if (_splashDismissed) return;
+      _splashDismissed = true;
+      const splash = document.getElementById("startupSplash");
+      const vid = document.getElementById("splashVideo");
+      if (vid) {
+        try {
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+        } catch (_) {}
+      }
+      if (splash) {
+        splash.classList.add("done");
+        setTimeout(() => splash.remove(), 580);
+      }
+    }
+
+    function initSplashVideo() {
+      const vid = document.getElementById("splashVideo");
+      const skip = document.getElementById("splashSkipBtn");
+      if (skip) skip.onclick = dismissSplash;
+      if (!vid) {
+        dismissSplash();
+        return;
+      }
+      vid.muted = true;
+      vid.defaultMuted = true;
+      vid.addEventListener("ended", dismissSplash);
+      vid.addEventListener("error", dismissSplash);
+      const tryPlay = () => {
+        const p = vid.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {});
+        }
+      };
+      if (vid.readyState >= 2) tryPlay();
+      else vid.addEventListener("canplay", tryPlay, { once: true });
+      tryPlay();
+      setTimeout(dismissSplash, 10500);
+    }
+    initSplashVideo();
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    let _booted = false;
+    async function bootstrap() {
+      if (_booted) return;
+      _booted = true;
+      const init = await window.pywebview.api.get_initial_state();
+      if (init.logoDataUri) {
+        if (!document.getElementById("appIconImg").naturalWidth) document.getElementById("appIconImg").src = init.logoDataUri;
+        if (!document.getElementById("homeBrandLogo").naturalWidth) document.getElementById("homeBrandLogo").src = init.logoDataUri;
+        if (!document.getElementById("emptyLogoImg").naturalWidth) document.getElementById("emptyLogoImg").src = init.logoDataUri;
+      }
+      const cfg = init.config || {};
+      state.apiKeys = Array.isArray(cfg.api_keys) ? cfg.api_keys : [];
+      state.activeKeyId = cfg.active_key_id || (state.apiKeys[0]?.id || "");
+      if (typeof cfg.auto_rotate_keys === "boolean") {
+        document.getElementById("optRotateKeys").checked = cfg.auto_rotate_keys;
+      }
+      renderApiKeyList();
+      updateKeyToolBadge();
+      if (cfg.model_name) {
+        const sel = document.getElementById("modelSelect");
+        const hasOpt = Array.from(sel.options).some(o => o.value === cfg.model_name && o.value !== "__custom__");
+        if (hasOpt) {
+          sel.value = cfg.model_name;
+          document.getElementById("customModelInput").style.display = "none";
+        } else {
+          sel.value = "__custom__";
+          document.getElementById("customModelInput").style.display = "block";
+          document.getElementById("customModelInput").value = cfg.model_name;
+        }
+      }
+      if (cfg.subject) document.getElementById("subjectSelect").value = cfg.subject;
+      if (cfg.color_mode) document.getElementById("colorModeSelect").value = cfg.color_mode;
+      if (typeof cfg.opt_pyq_tags === "boolean") document.getElementById("optPyq").checked = cfg.opt_pyq_tags;
+      if (typeof cfg.opt_formula_boxes === "boolean") document.getElementById("optFormula").checked = cfg.opt_formula_boxes;
+      if (typeof cfg.opt_flowcharts === "boolean") document.getElementById("optFlowchart").checked = cfg.opt_flowcharts;
+      if (typeof cfg.opt_legend_page === "boolean") document.getElementById("optLegend").checked = cfg.opt_legend_page;
+      if (typeof cfg.opt_cross_page_ctx === "boolean") document.getElementById("optContext").checked = cfg.opt_cross_page_ctx;
+      if (typeof cfg.opacity === "number") state.opacity = cfg.opacity;
+      if (Array.isArray(cfg.swatches) && cfg.swatches.length > 0) {
+        const savedById = new Map(cfg.swatches.map(s => [s.id, s]));
+        const defIds = new Set(DEFAULT_SWATCHES.map(d => d.id));
+        const mergedDefaults = DEFAULT_SWATCHES.map(def => ({ ...def, ...(savedById.get(def.id) || {}), custom: false }));
+        const customSwatches = cfg.swatches
+          .filter(s => s && s.id && !defIds.has(s.id))
+          .map(s => ({ ...s, custom: true, enabled: s.enabled !== false }));
+        state.swatches = [...mergedDefaults, ...customSwatches];
+      }
+      state.savedLibrary = Array.isArray(init.savedLibrary) ? init.savedLibrary : [];
+      state.appVersion = init.appVersion || "1.0.0";
+      document.getElementById("updateBtnLabel").textContent = `v${state.appVersion}`;
+      document.getElementById("updCurVerTag").textContent = `v${state.appVersion}`;
+      document.getElementById("updRepoInput").value = cfg.update_repo || "aarush230908-lgtm/chroma-ncert";
+      document.getElementById("updUrlInput").value = cfg.update_url || "";
+      document.getElementById("optAutoUpdate").checked = cfg.auto_check_updates !== false;
+      renderSavedLibrary();
+      renderSwatches();
+      renderQuickColorChips();
+      prepareNewSwatchInputs();
+      renderCustomPopoverList();
+      updateOpacityUI();
+      showHomeScreen(false);
+      if (cfg.auto_check_updates !== false) {
+        setTimeout(() => checkForAppUpdates(true), 4200);
+      }
+    }
+
+    if (window.pywebview && window.pywebview.api) {
+      bootstrap();
+    } else {
+      window.addEventListener("pywebviewready", bootstrap);
+    }
+
+    // =========================================================================
+    // Frameless Window Controls & Top Bar Actions
+    // =========================================================================
+    document.getElementById("minWinBtn").onclick = () => window.pywebview.api.minimize_window();
+    document.getElementById("maxWinBtn").onclick = () => window.pywebview.api.toggle_maximize_window();
+    document.getElementById("closeWinBtn").onclick = () => window.pywebview.api.close_window();
+
+    document.getElementById("openPdfBtn").onclick = openPdf;
+    document.getElementById("emptyOpenBtn").onclick = openPdf;
+    document.getElementById("homeOpenPdfBtn").onclick = openPdf;
+    document.getElementById("homeLogoBtn").onclick = () => showHomeScreen(true);
+    document.getElementById("homeResumeActiveBtn").onclick = () => {
+      if (state.pdfPath) showReaderView();
+    };
+
+    function closeAllPopovers(exceptId = "") {
+      ["libraryPopover", "savePopover", "apiPopover", "opacityPopover", "pageManagerPopover", "updatePopover"].forEach(id => {
+        if (id === exceptId) return;
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      });
+      if (exceptId !== "opacityPopover") {
+        document.getElementById("opacityBadgeBtn").classList.remove("open");
+      }
+    }
+
+    async function showHomeScreen(saveFirst = true) {
+      closeAllPopovers();
+      if (saveFirst && state.pdfPath) {
+        await runAutoSave(true);
+      }
+      state.viewMode = "home";
+      document.body.classList.add("on-home");
+      document.getElementById("homeScreen").classList.add("visible");
+      document.getElementById("homeLogoBtn").classList.add("active");
+      document.getElementById("bottomDock").classList.remove("visible");
+      const resBtn = document.getElementById("homeResumeActiveBtn");
+      if (state.pdfPath) {
+        resBtn.style.display = "inline-flex";
+        resBtn.textContent = `Resume: ${document.getElementById("pdfNameLabel").textContent}`;
+      } else {
+        resBtn.style.display = "none";
+      }
+      renderHomeBooks();
+    }
+
+    function showReaderView() {
+      closeAllPopovers();
+      state.viewMode = "reader";
+      document.body.classList.remove("on-home");
+      document.getElementById("homeScreen").classList.remove("visible");
+      document.getElementById("homeLogoBtn").classList.remove("active");
+      document.getElementById("bottomDock").classList.toggle("visible", Boolean(state.pdfPath));
+    }
+
+    async function openPdf() {
+      const res = await window.pywebview.api.open_pdf_dialog();
+      applyLoadedPdf(res);
+    }
+
+    async function openSavedDoc(docId) {
+      document.getElementById("libraryPopover").classList.remove("open");
+      const res = await window.pywebview.api.open_saved_pdf(docId);
+      if (res && res.error) {
+        showToast(res.error);
+        return;
+      }
+      applyLoadedPdf(res);
+    }
+
+    function applyLoadedPdf(res) {
+      if (!res || !res.path) return;
+
+      state.docId = res.doc_id || "";
+      state.pdfPath = res.path;
+      state.totalPages = res.total_pages;
+      state.pageSizes = res.page_sizes;
+      state.currentPage = Math.max(1, Math.min(res.total_pages, res.restored_page || 1));
+      state.pageData = {};
+      state.highlights = res.existing_highlights || {};
+      state.annots = res.existing_annots || {};
+      state.topicMap = Array.isArray(res.topic_map) ? res.topic_map : [];
+      state.undoStack = [];
+      state.redoStack = [];
+      state.selectedTbId = "";
+      renderSessionId += 1;
+      pageRenderPending.clear();
+      pageRenderInFlight.clear();
+      thumbRenderPending.clear();
+      thumbRenderInFlight.clear();
+      _autoSaveQueued = null;
+      if (_autoSaveTimer) { clearTimeout(_autoSaveTimer); _autoSaveTimer = null; }
+      cancelActivePageDrag();
+
+      // Advance state.nextId past any restored highlight/textbox IDs to avoid ID collisions
+      let maxIdNum = 0;
+      const bumpId = (idStr) => {
+        const m = /_(\d+)$/.exec(String(idStr || ""));
+        if (m) maxIdNum = Math.max(maxIdNum, Number(m[1]));
+      };
+      Object.values(state.highlights).forEach(arr => (arr || []).forEach(h => bumpId(h.id)));
+      Object.values(state.annots).forEach(a => ((a && a.textboxes) || []).forEach(tb => bumpId(tb.id)));
+      state.nextId = Math.max(state.nextId, maxIdNum + 1);
+
+      if (typeof res.restored_opacity === "number") {
+        state.opacity = res.restored_opacity;
+      }
+      updateOpacityUI();
+
+      const lbl = document.getElementById("pdfNameLabel");
+      lbl.textContent = (res.book_look && res.book_look.title) || res.filename;
+      lbl.classList.remove("empty");
+      setAutoSaveChip(res.restored ? "Restored • Auto-saved" : "Auto-save ready", "saved");
+
+      document.getElementById("totalPagesLabel").textContent = String(res.total_pages);
+      document.getElementById("pageInput").value = String(state.currentPage);
+      ["pageInput", "prevPageBtn", "nextPageBtn", "pageManagerBtn", "zoomOutBtn", "zoomInBtn", "autoHighlightBtn", "savePdfBtn"]
+        .forEach(id => document.getElementById(id).disabled = false);
+
+      updateUndoRedoUI();
+      buildViewerPages();
+      buildThumbnails();
+      showReaderView();
+      goToPage(state.currentPage, false);
+      if (res.restored) {
+        showToast(`Restored saved session for ${res.filename}`);
+      } else {
+        const expectedDocId = state.docId;
+        setTimeout(() => {
+          if (state.docId === expectedDocId && state.pdfPath) runAutoSave(true);
+        }, 450);
+      }
+    }
+
+    function setAutoSaveChip(text, mode) {
+      const chip = document.getElementById("autoSaveChip");
+      chip.textContent = text;
+      chip.className = "autosave-chip visible" + (mode ? " " + mode : "");
+    }
+
+    let _autoSaveTimer = null;
+    let _autoSavePromise = null;
+    let _autoSaveQueued = null;
+    function scheduleAutoSave() {
+      if (!state.pdfPath) return;
+      setAutoSaveChip("Saving...", "saving");
+      if (_autoSaveTimer) clearTimeout(_autoSaveTimer);
+      _autoSaveTimer = setTimeout(() => runAutoSave(true), 1600);
+    }
+
+    async function runAutoSave(isAuto = true) {
+      if (!state.pdfPath) return null;
+      if (_autoSaveTimer) { clearTimeout(_autoSaveTimer); _autoSaveTimer = null; }
+      if (_autoSavePromise) {
+        _autoSaveQueued = (_autoSaveQueued === false) ? false : isAuto;
+        return _autoSavePromise;
+      }
+      setAutoSaveChip("Saving...", "saving");
+      _autoSavePromise = (async () => {
+        try {
+          const res = await window.pywebview.api.auto_save_session({
+            opacity: state.opacity,
+            current_page: state.currentPage,
+            highlights: state.highlights,
+            annots: state.annots,
+            topicMap: state.topicMap,
+            add_legend: false,
+            is_auto: isAuto,
+          });
+          if (res && res.ok) {
+            state.savedLibrary = res.library || state.savedLibrary;
+            renderSavedLibrary();
+            setAutoSaveChip(isAuto ? "Auto-saved" : "Saved in App", "saved");
+          } else {
+            setAutoSaveChip("Auto-save paused", "");
+          }
+          return res;
+        } catch (_) {
+          setAutoSaveChip("Auto-save paused", "");
+          return null;
+        } finally {
+          _autoSavePromise = null;
+          if (_autoSaveQueued !== null && state.pdfPath) {
+            const nextAuto = _autoSaveQueued;
+            _autoSaveQueued = null;
+            runAutoSave(nextAuto);
+          }
+        }
+      })();
+      return _autoSavePromise;
+    }
+
+    function buildBookCoverHtml(look, isPreview = false) {
+      const col = look.cover_color || "#1E3A8A";
+      const acc = look.accent_color || "#00D2FF";
+      const sty = look.cover_style || "classic";
+      const pat = look.pattern || "none";
+      const img = look.cover_image || "";
+      let bgCss = `background: linear-gradient(155deg, ${col} 0%, #090F1E 120%);`;
+      let extraBorder = `border-color: rgba(255,255,255,0.18);`;
+      if (sty === "neon") {
+        bgCss = `background: linear-gradient(160deg, #0E172E 0%, ${col}AA 100%); box-shadow: inset 0 0 26px ${acc}38;`;
+        extraBorder = `border-color: ${acc};`;
+      } else if (sty === "gradient") {
+        bgCss = `background: linear-gradient(135deg, ${col} 0%, #10172B 58%, ${acc}99 100%);`;
+      } else if (sty === "notebook") {
+        bgCss = `background: ${col};`;
+      } else if (sty === "minimal") {
+        bgCss = `background: ${col};`;
+      }
+      const patCls = pat && pat !== "none" ? `pat-${pat}` : "";
+      return `
+        <div class="book-cover-3d" style="${bgCss}${extraBorder}">
+          ${img ? `<img class="book-img-bg" src="${escapeHtml(img)}" alt="" /><div class="book-img-scrim"></div>` : ""}
+          <div class="book-spine" style="${sty === "notebook" ? `background:${acc};width:15px;` : ""}"></div>
+          <div class="book-pattern-layer ${patCls}"></div>
+          <div class="book-cover-top">
+            <span class="book-emblem" style="border-color:${acc}66;">${escapeHtml(look.emblem || "📘")}</span>
+            ${isPreview ? "" : `
+              <div class="book-card-tools">
+                <button class="book-tool-btn edit-book-btn" type="button" title="Customize Book Look">&#x270E;</button>
+                <button class="book-tool-btn del del-book-btn" type="button" title="Remove Book">&#x2715;</button>
+              </div>
+            `}
+          </div>
+          <div class="book-cover-bottom">
+            <div class="book-accent-bar" style="background:${acc};"></div>
+            <div class="book-title-txt">${escapeHtml(look.title || "NCERT Book")}</div>
+            <span class="book-sub-pill" style="border-color:${acc}55;">${escapeHtml(look.subtitle || "NCERT Study Book")}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeBooks() {
+      const grid = document.getElementById("homeBooksGrid");
+      const empty = document.getElementById("homeEmptyHint");
+      if (!grid) return;
+      grid.innerHTML = "";
+      if (state.savedLibrary.length === 0) {
+        grid.style.display = "none";
+        if (empty) empty.style.display = "block";
+        return;
+      }
+      grid.style.display = "grid";
+      if (empty) empty.style.display = "none";
+
+      state.savedLibrary.forEach((item, bookIdx) => {
+        const look = item.book_look || { title: item.filename, subtitle: "NCERT Book", cover_color: "#1E3A8A", accent_color: "#00D2FF" };
+        const card = document.createElement("div");
+        card.className = "book-card";
+        card.style.animationDelay = `${Math.min(bookIdx * 35, 240)}ms`;
+        card.innerHTML = `
+          ${buildBookCoverHtml(look, false)}
+          <div class="book-meta-footer">
+            <span>${item.total_pages}p • ${item.highlight_count} highlights</span>
+            <span>${escapeHtml(item.updated_label || "")}</span>
+          </div>
+        `;
+        card.onclick = () => openSavedDoc(item.doc_id);
+        card.querySelector(".edit-book-btn").onclick = (e) => {
+          e.stopPropagation();
+          openBookLookModal(item.doc_id);
+        };
+        card.querySelector(".del-book-btn").onclick = async (e) => {
+          e.stopPropagation();
+          await deleteSavedBook(item.doc_id);
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    async function deleteSavedBook(docId) {
+      const res = await window.pywebview.api.delete_saved_pdf(docId);
+      state.savedLibrary = res.library || [];
+      if (docId === state.docId) {
+        if (_autoSaveTimer) { clearTimeout(_autoSaveTimer); _autoSaveTimer = null; }
+        _autoSaveQueued = null;
+        renderSessionId += 1;
+        pageRenderPending.clear();
+        pageRenderInFlight.clear();
+        thumbRenderPending.clear();
+        thumbRenderInFlight.clear();
+        cancelActivePageDrag();
+        state.docId = "";
+        state.pdfPath = "";
+        state.totalPages = 0;
+        state.pageSizes = [];
+        state.pageData = {};
+        state.highlights = {};
+        state.annots = {};
+        state.undoStack = [];
+        state.redoStack = [];
+        const lbl = document.getElementById("pdfNameLabel");
+        lbl.textContent = "Chroma NCERT";
+        lbl.classList.add("empty");
+        document.getElementById("autoSaveChip").className = "autosave-chip";
+        document.getElementById("homeResumeActiveBtn").style.display = "none";
+        ["pageInput", "prevPageBtn", "nextPageBtn", "pageManagerBtn", "zoomOutBtn", "zoomInBtn", "autoHighlightBtn", "savePdfBtn"]
+          .forEach(id => document.getElementById(id).disabled = true);
+      }
+      renderSavedLibrary();
+    }
+
+    function renderBookPreview() {
+      if (!state.editingBookLook) return;
+      document.getElementById("bookPreviewSlot").innerHTML = buildBookCoverHtml(state.editingBookLook, true);
+    }
+
+    function syncBookModalChips(containerId, val) {
+      document.querySelectorAll(`#${containerId} .opt-pill`).forEach(b => {
+        b.classList.toggle("active", b.dataset.val === val);
+      });
+    }
+
+    function openBookLookModal(docId) {
+      const book = state.savedLibrary.find(x => x.doc_id === docId);
+      if (!book) return;
+      state.editingBookId = docId;
+      state.editingBookLook = { ...(book.book_look || {}) };
+      document.getElementById("bkTitleInput").value = state.editingBookLook.title || book.filename;
+      document.getElementById("bkSubtitleInput").value = state.editingBookLook.subtitle || "NCERT Study Book";
+      document.getElementById("bkCoverColor").value = state.editingBookLook.cover_color || "#1E3A8A";
+      document.getElementById("bkAccentColor").value = state.editingBookLook.accent_color || "#00D2FF";
+      syncBookModalChips("bkStyleChips", state.editingBookLook.cover_style || "classic");
+      syncBookModalChips("bkPatternChips", state.editingBookLook.pattern || "none");
+      syncBookModalChips("bkEmblemChips", state.editingBookLook.emblem || "📘");
+      renderBookPreview();
+      document.getElementById("bookCustomModal").classList.add("open");
+    }
+
+    function closeBookLookModal() {
+      document.getElementById("bookCustomModal").classList.remove("open");
+      state.editingBookId = "";
+      state.editingBookLook = null;
+    }
+
+    document.getElementById("closeBookModalBtn").onclick = closeBookLookModal;
+    document.getElementById("cancelBookModalBtn").onclick = closeBookLookModal;
+    document.getElementById("bkTitleInput").addEventListener("input", (e) => {
+      if (!state.editingBookLook) return;
+      state.editingBookLook.title = e.target.value;
+      renderBookPreview();
+    });
+    document.getElementById("bkSubtitleInput").addEventListener("input", (e) => {
+      if (!state.editingBookLook) return;
+      state.editingBookLook.subtitle = e.target.value;
+      renderBookPreview();
+    });
+    document.getElementById("bkCoverColor").addEventListener("input", (e) => {
+      if (!state.editingBookLook) return;
+      state.editingBookLook.cover_color = e.target.value;
+      renderBookPreview();
+    });
+    document.getElementById("bkAccentColor").addEventListener("input", (e) => {
+      if (!state.editingBookLook) return;
+      state.editingBookLook.accent_color = e.target.value;
+      renderBookPreview();
+    });
+    document.querySelectorAll("#bkStyleChips .opt-pill").forEach(btn => {
+      btn.onclick = () => {
+        if (!state.editingBookLook) return;
+        state.editingBookLook.cover_style = btn.dataset.val;
+        syncBookModalChips("bkStyleChips", btn.dataset.val);
+        renderBookPreview();
+      };
+    });
+    document.querySelectorAll("#bkPatternChips .opt-pill").forEach(btn => {
+      btn.onclick = () => {
+        if (!state.editingBookLook) return;
+        state.editingBookLook.pattern = btn.dataset.val;
+        syncBookModalChips("bkPatternChips", btn.dataset.val);
+        renderBookPreview();
+      };
+    });
+    document.querySelectorAll("#bkEmblemChips .opt-pill").forEach(btn => {
+      btn.onclick = () => {
+        if (!state.editingBookLook) return;
+        state.editingBookLook.emblem = btn.dataset.val;
+        syncBookModalChips("bkEmblemChips", btn.dataset.val);
+        renderBookPreview();
+      };
+    });
+    document.getElementById("bkUploadImgBtn").onclick = async () => {
+      if (!state.editingBookLook) return;
+      const res = await window.pywebview.api.pick_book_cover_image();
+      if (res && res.dataUri) {
+        state.editingBookLook.cover_image = res.dataUri;
+        renderBookPreview();
+      } else if (res && res.error) {
+        showToast(res.error);
+      }
+    };
+    document.getElementById("bkClearImgBtn").onclick = () => {
+      if (!state.editingBookLook) return;
+      state.editingBookLook.cover_image = "";
+      renderBookPreview();
+    };
+    document.getElementById("saveBookLookBtn").onclick = async () => {
+      if (!state.editingBookId || !state.editingBookLook) return;
+      state.editingBookLook.title = document.getElementById("bkTitleInput").value.trim() || state.editingBookLook.title;
+      state.editingBookLook.subtitle = document.getElementById("bkSubtitleInput").value.trim();
+      state.editingBookLook.cover_color = document.getElementById("bkCoverColor").value;
+      state.editingBookLook.accent_color = document.getElementById("bkAccentColor").value;
+      const res = await window.pywebview.api.update_book_look(state.editingBookId, state.editingBookLook);
+      if (res && res.ok) {
+        state.savedLibrary = res.library || state.savedLibrary;
+        if (state.editingBookId === state.docId && state.editingBookLook.title) {
+          document.getElementById("pdfNameLabel").textContent = state.editingBookLook.title;
+        }
+        renderSavedLibrary();
+        closeBookLookModal();
+        showToast("Book cover saved");
+      } else if (res && res.error) {
+        showToast(res.error);
+      }
+    };
+
+    function renderSavedLibrary() {
+      const cnt = state.savedLibrary.length;
+      document.getElementById("savedLibBtn").textContent = `Saved (${cnt})`;
+      if (state.viewMode === "home") {
+        renderHomeBooks();
+      }
+
+      const list = document.getElementById("savedLibList");
+      list.innerHTML = "";
+      if (cnt === 0) {
+        list.innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);padding:8px 2px;">No saved PDFs yet. Open a PDF to store it as a book here.</div>`;
+        return;
+      }
+      state.savedLibrary.forEach((item) => {
+        const title = (item.book_look && item.book_look.title) || item.filename;
+        const row = document.createElement("div");
+        row.className = "lib-item";
+        row.innerHTML = `
+          <div class="lib-meta">
+            <span class="lib-name">${escapeHtml(title)}</span>
+            <span class="lib-sub">${item.total_pages}p • ${item.highlight_count} highlights • ${escapeHtml(item.updated_label || "")}</span>
+          </div>
+          <button class="status-stop" type="button" title="Remove from App Library">&#x2715;</button>
+        `;
+        row.onclick = () => openSavedDoc(item.doc_id);
+        row.querySelector("button").onclick = async (e) => {
+          e.stopPropagation();
+          await deleteSavedBook(item.doc_id);
+        };
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("savedLibBtn").onclick = () => {
+      document.getElementById("apiPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.remove("open");
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      document.getElementById("libraryPopover").classList.toggle("open");
+    };
+    document.getElementById("closeLibPopBtn").onclick = () => {
+      document.getElementById("libraryPopover").classList.remove("open");
+    };
+    document.getElementById("closeSavePopBtn").onclick = () => {
+      document.getElementById("savePopover").classList.remove("open");
+    };
+
+    function buildViewerPages() {
+      const container = document.getElementById("canvasScroll");
+      container.innerHTML = "";
+      if (pageObserver) pageObserver.disconnect();
+      renderSessionId += 1;
+      pageRenderPending.clear();
+      pageRenderInFlight.clear();
+      cancelActivePageDrag();
+
+      pageObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const idx = Number(entry.target.dataset.pageIdx);
+          if (entry.isIntersecting) {
+            ensurePageRendered(idx);
+          } else {
+            pageRenderPending.delete(idx);
+          }
+        }
+        scheduleScrollSync();
+      }, { root: container, rootMargin: "350px 0px" });
+
+      for (let i = 0; i < state.totalPages; i++) {
+        const sz = state.pageSizes[i];
+        const wPx = Math.round(BASE_PAGE_WIDTH * state.zoom);
+        const hPx = Math.round(wPx * (sz.h / sz.w));
+
+        const pg = document.createElement("div");
+        pg.className = "pdf-page" + (state.eyeCare ? " eye-care" : "") + (state.toolMode === "eraser" ? " eraser-mode" : "") + (state.toolMode === "textbox" ? " textbox-mode" : "");
+        pg.id = `pdf-page-${i}`;
+        pg.dataset.pageIdx = String(i);
+        pg.style.width = `${wPx}px`;
+        pg.style.height = `${hPx}px`;
+
+        pg.innerHTML = `
+          <div class="page-placeholder">Loading Page ${i + 1}...</div>
+          <img class="page-img" alt="" />
+          <div class="hl-layer"></div>
+          <div class="annot-layer"></div>
+          <div class="interact-layer"></div>
+          <div class="tb-layer"></div>
+        `;
+        attachPageInteraction(pg, i);
+        container.appendChild(pg);
+        pageObserver.observe(pg);
+        renderPageHighlights(i);
+        if (state.annots[i]) renderPageAnnots(i);
+      }
+    }
+
+    function pickClosestIdx(pendingSet) {
+      const cur = Math.max(0, state.currentPage - 1);
+      let best = -1;
+      let bestDist = Infinity;
+      for (const idx of pendingSet) {
+        const d = Math.abs(idx - cur);
+        if (d < bestDist) {
+          bestDist = d;
+          best = idx;
+        }
+      }
+      return best;
+    }
+
+    function pumpRenderQueues() {
+      const session = renderSessionId;
+      while (pageRenderInFlight.size < MAX_PAGE_CONCURRENCY && pageRenderPending.size > 0) {
+        const idx = pickClosestIdx(pageRenderPending);
+        if (idx < 0) break;
+        pageRenderPending.delete(idx);
+        if (state.pageData[idx]?.imgSrc || pageRenderInFlight.has(idx)) continue;
+        pageRenderInFlight.add(idx);
+        (async () => {
+          try {
+            const dpi = Math.min(200, Math.round(135 * Math.max(1, window.devicePixelRatio || 1) * Math.max(1, state.zoom)));
+            const res = await window.pywebview.api.render_page(idx, dpi);
+            if (session !== renderSessionId || !res || !res.imgSrc) return;
+            state.pageData[idx] = res;
+            const pg = document.getElementById(`pdf-page-${idx}`);
+            if (pg) {
+              pg.querySelector(".page-img").src = res.imgSrc;
+              const ph = pg.querySelector(".page-placeholder");
+              if (ph) ph.remove();
+            }
+          } catch (_) {
+          } finally {
+            pageRenderInFlight.delete(idx);
+            pumpRenderQueues();
+          }
+        })();
+      }
+
+      while (
+        thumbRenderInFlight.size < MAX_THUMB_CONCURRENCY &&
+        thumbRenderPending.size > 0 &&
+        (pageRenderPending.size === 0 || thumbRenderInFlight.size === 0)
+      ) {
+        const idx = pickClosestIdx(thumbRenderPending);
+        if (idx < 0) break;
+        thumbRenderPending.delete(idx);
+        const img = document.querySelector(`#thumb-${idx} img`);
+        if (!img || img.src || thumbRenderInFlight.has(idx)) continue;
+        thumbRenderInFlight.add(idx);
+        (async () => {
+          try {
+            const src = await window.pywebview.api.render_thumbnail(idx);
+            if (session !== renderSessionId || !src) return;
+            const curImg = document.querySelector(`#thumb-${idx} img`);
+            if (curImg && !curImg.src) curImg.src = src;
+          } catch (_) {
+          } finally {
+            thumbRenderInFlight.delete(idx);
+            pumpRenderQueues();
+          }
+        })();
+      }
+    }
+
+    function ensurePageRendered(idx) {
+      if (idx < 0 || idx >= state.totalPages || state.pageData[idx]?.imgSrc || pageRenderInFlight.has(idx)) return;
+      pageRenderPending.add(idx);
+      pumpRenderQueues();
+    }
+
+    function buildThumbnails() {
+      const strip = document.getElementById("thumbScroll");
+      strip.innerHTML = "";
+      if (thumbObserver) thumbObserver.disconnect();
+      thumbRenderPending.clear();
+      thumbRenderInFlight.clear();
+
+      thumbObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const idx = Number(entry.target.dataset.pageIdx);
+          if (entry.isIntersecting) {
+            ensureThumbRendered(idx);
+          } else {
+            thumbRenderPending.delete(idx);
+          }
+        }
+      }, { root: strip, rootMargin: "200px 0px" });
+
+      for (let i = 0; i < state.totalPages; i++) {
+        const item = document.createElement("div");
+        item.className = "thumb-item" + (i === 0 ? " active" : "");
+        item.id = `thumb-${i}`;
+        item.dataset.pageIdx = String(i);
+        item.onclick = () => goToPage(i + 1, true);
+        item.innerHTML = `
+          <button class="thumb-del-btn" type="button" title="Remove Page ${i + 1}">&#x2715;</button>
+          <div class="thumb-img-wrap"><img alt="" /></div>
+          <span class="thumb-num">${i + 1}</span>
+        `;
+        item.querySelector(".thumb-del-btn").onclick = (e) => {
+          e.stopPropagation();
+          deletePageAt(i);
+        };
+        strip.appendChild(item);
+        thumbObserver.observe(item);
+      }
+    }
+
+    function shiftRecordAfterInsert(obj, insIdx) {
+      const out = {};
+      for (const k of Object.keys(obj || {})) {
+        const n = Number(k);
+        if (!isNaN(n)) {
+          out[n >= insIdx ? n + 1 : n] = obj[k];
+        }
+      }
+      return out;
+    }
+
+    function shiftRecordAfterDelete(obj, delIdx) {
+      const out = {};
+      for (const k of Object.keys(obj || {})) {
+        const n = Number(k);
+        if (!isNaN(n)) {
+          if (n === delIdx) continue;
+          out[n > delIdx ? n - 1 : n] = obj[k];
+        }
+      }
+      return out;
+    }
+
+    function openPageManagerPopover() {
+      if (!state.pdfPath) return;
+      document.getElementById("apiPopover").classList.remove("open");
+      document.getElementById("libraryPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.remove("open");
+      document.getElementById("opacityPopover").classList.remove("open");
+      document.getElementById("opacityBadgeBtn").classList.remove("open");
+      const pop = document.getElementById("pageManagerPopover");
+      pop.classList.toggle("open");
+      updatePageMgrStatus();
+    }
+
+    document.getElementById("pageManagerBtn").onclick = openPageManagerPopover;
+    document.getElementById("railAddPageBtn").onclick = openPageManagerPopover;
+    document.getElementById("closePagePopBtn").onclick = () => {
+      document.getElementById("pageManagerPopover").classList.remove("open");
+    };
+    document.querySelectorAll("#pageTypeGrid .page-type-card").forEach(btn => {
+      btn.onclick = () => {
+        state.selectedNewPageType = btn.dataset.ptype || "lined";
+        document.querySelectorAll("#pageTypeGrid .page-type-card").forEach(b => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    document.getElementById("insertPageBtn").onclick = async () => {
+      if (!state.pdfPath) return;
+      const pos = document.getElementById("insertPosSelect").value;
+      const tint = document.getElementById("paperTintSelect").value;
+      const title = document.getElementById("newPageTitleInput").value.trim();
+      let insIdx = state.currentPage;
+      if (pos === "before") insIdx = Math.max(0, state.currentPage - 1);
+      else if (pos === "end") insIdx = state.totalPages;
+
+      const res = await window.pywebview.api.insert_pdf_page({
+        index: insIdx,
+        page_type: state.selectedNewPageType,
+        paper_tint: tint,
+        title,
+      });
+      if (!res || !res.ok) {
+        if (res && res.error) showToast(res.error);
+        return;
+      }
+      state.totalPages = res.total_pages;
+      state.pageSizes = res.page_sizes;
+      state.highlights = shiftRecordAfterInsert(state.highlights, insIdx);
+      state.annots = shiftRecordAfterInsert(state.annots, insIdx);
+      state.pageData = shiftRecordAfterInsert(state.pageData, insIdx);
+      state.undoStack = [];
+      state.redoStack = [];
+      updateUndoRedoUI();
+      document.getElementById("totalPagesLabel").textContent = String(state.totalPages);
+      document.getElementById("newPageTitleInput").value = "";
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      buildViewerPages();
+      buildThumbnails();
+      goToPage(insIdx + 1, true);
+      await runAutoSave(true);
+      showToast(`Inserted ${state.selectedNewPageType} page at Page ${insIdx + 1}`);
+    };
+
+    async function deletePageAt(delIdx) {
+      if (!state.pdfPath) return;
+      if (state.totalPages <= 1) {
+        showToast("Cannot remove the only remaining page.");
+        return;
+      }
+      const res = await window.pywebview.api.delete_pdf_page(delIdx);
+      if (!res || !res.ok) {
+        if (res && res.error) showToast(res.error);
+        return;
+      }
+      state.totalPages = res.total_pages;
+      state.pageSizes = res.page_sizes;
+      state.highlights = shiftRecordAfterDelete(state.highlights, delIdx);
+      state.annots = shiftRecordAfterDelete(state.annots, delIdx);
+      state.pageData = shiftRecordAfterDelete(state.pageData, delIdx);
+      state.undoStack = [];
+      state.redoStack = [];
+      updateUndoRedoUI();
+      state.currentPage = Math.max(1, Math.min(state.totalPages, delIdx + 1 > state.totalPages ? state.totalPages : state.currentPage));
+      document.getElementById("totalPagesLabel").textContent = String(state.totalPages);
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      buildViewerPages();
+      buildThumbnails();
+      goToPage(state.currentPage, false);
+      await runAutoSave(true);
+      showToast(`Removed Page ${delIdx + 1}`);
+    }
+
+    document.getElementById("deleteCurPageBtn").onclick = () => {
+      if (state.totalPages > 0) deletePageAt(state.currentPage - 1);
+    };
+
+    function ensureThumbRendered(idx) {
+      if (idx < 0 || idx >= state.totalPages || thumbRenderInFlight.has(idx)) return;
+      const img = document.querySelector(`#thumb-${idx} img`);
+      if (!img || img.src) return;
+      thumbRenderPending.add(idx);
+      pumpRenderQueues();
+    }
+
+    // =========================================================================
+    // Page Navigation, Zoom & Eye-Care
+    // =========================================================================
+    function goToPage(pageNum, smooth = true) {
+      if (!state.totalPages) return;
+      const clamped = Math.max(1, Math.min(state.totalPages, pageNum));
+      state.currentPage = clamped;
+      document.getElementById("pageInput").value = String(clamped);
+      updateActiveThumbnail(clamped - 1);
+      ensurePageRendered(clamped - 1);
+
+      const target = document.getElementById(`pdf-page-${clamped - 1}`);
+      if (target) {
+        target.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "start" });
+      }
+      updatePageMgrStatus();
+    }
+
+    function updatePageMgrStatus() {
+      const lbl = document.getElementById("pageMgrInfoLbl");
+      if (lbl) lbl.textContent = `Current: Page ${state.currentPage} of ${state.totalPages}`;
+      const delBtn = document.getElementById("deleteCurPageBtn");
+      if (delBtn) delBtn.disabled = state.totalPages <= 1;
+    }
+
+    let _scrollSyncRaf = null;
+    function scheduleScrollSync() {
+      if (_scrollSyncRaf !== null) return;
+      _scrollSyncRaf = requestAnimationFrame(() => {
+        _scrollSyncRaf = null;
+        updateCurrentPageFromScroll();
+      });
+    }
+
+    function updateCurrentPageFromScroll() {
+      const scroller = document.getElementById("canvasScroll");
+      const midY = scroller.scrollTop + scroller.clientHeight * 0.35;
+      let best = state.currentPage;
+      let bestDist = Infinity;
+      for (let i = 0; i < state.totalPages; i++) {
+        const el = document.getElementById(`pdf-page-${i}`);
+        if (!el) continue;
+        const center = el.offsetTop + el.offsetHeight * 0.5;
+        const d = Math.abs(center - midY);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i + 1;
+        } else if (center > midY && d > bestDist) {
+          break;
+        }
+      }
+      if (best !== state.currentPage) {
+        state.currentPage = best;
+        document.getElementById("pageInput").value = String(best);
+        updateActiveThumbnail(best - 1);
+        updatePageMgrStatus();
+      }
+    }
+
+    document.getElementById("canvasScroll").addEventListener("scroll", scheduleScrollSync, { passive: true });
+
+    function updateActiveThumbnail(idx) {
+      document.querySelectorAll(".thumb-item.active").forEach(el => el.classList.remove("active"));
+      const cur = document.getElementById(`thumb-${idx}`);
+      if (cur) {
+        cur.classList.add("active");
+        const strip = document.getElementById("thumbScroll");
+        if (strip) {
+          const top = cur.offsetTop;
+          const bottom = top + cur.offsetHeight;
+          if (top < strip.scrollTop || bottom > strip.scrollTop + strip.clientHeight) {
+            cur.scrollIntoView({ block: "nearest", behavior: "auto" });
+          }
+        }
+      }
+    }
+
+    document.getElementById("prevPageBtn").onclick = () => goToPage(state.currentPage - 1, true);
+    document.getElementById("nextPageBtn").onclick = () => goToPage(state.currentPage + 1, true);
+    document.getElementById("pageInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const n = parseInt(e.target.value, 10);
+        if (!isNaN(n)) goToPage(n, true);
+        e.target.blur();
+      }
+    });
+
+    function applyZoom(newZoom) {
+      state.zoom = Math.max(0.5, Math.min(2.2, Math.round(newZoom * 100) / 100));
+      document.getElementById("zoomLabel").textContent = `${Math.round(state.zoom * 100)}%`;
+      for (let i = 0; i < state.totalPages; i++) {
+        const pg = document.getElementById(`pdf-page-${i}`);
+        const sz = state.pageSizes[i];
+        if (pg && sz) {
+          const wPx = Math.round(BASE_PAGE_WIDTH * state.zoom);
+          const hPx = Math.round(wPx * (sz.h / sz.w));
+          pg.style.width = `${wPx}px`;
+          pg.style.height = `${hPx}px`;
+          if (state.annots[i]) renderPageAnnots(i);
+        }
+      }
+    }
+
+    document.getElementById("zoomOutBtn").onclick = () => applyZoom(state.zoom - 0.15);
+    document.getElementById("zoomInBtn").onclick = () => applyZoom(state.zoom + 0.15);
+
+    document.getElementById("eyeCareBtn").onclick = () => {
+      state.eyeCare = !state.eyeCare;
+      document.getElementById("eyeCareBtn").classList.toggle("active-tint", state.eyeCare);
+      document.querySelectorAll(".pdf-page").forEach(pg => pg.classList.toggle("eye-care", state.eyeCare));
+    };
+
+    document.getElementById("railToggleBtn").onclick = () => {
+      state.railCollapsed = !state.railCollapsed;
+      document.getElementById("leftRail").classList.toggle("collapsed", state.railCollapsed);
+      const tog = document.getElementById("railToggleBtn");
+      tog.classList.toggle("collapsed", state.railCollapsed);
+      tog.innerHTML = state.railCollapsed ? "&#x203A;" : "&#x2039;";
+    };
+
+    // =========================================================================
+    // Manual Highlighting, Eraser & Undo/Redo (single global drag handler)
+    // =========================================================================
+    let _activeDrag = null;
+    let _dragMoveRaf = null;
+    let _lastDragEvent = null;
+
+    function clearDragPreview(drag) {
+      if (!drag) return;
+      for (const b of drag.previewBoxes) b.remove();
+      drag.previewBoxes = [];
+      drag.freeRectNorm = null;
+    }
+
+    function cancelActivePageDrag() {
+      if (_dragMoveRaf !== null) {
+        cancelAnimationFrame(_dragMoveRaf);
+        _dragMoveRaf = null;
+      }
+      _lastDragEvent = null;
+      if (_activeDrag) {
+        clearDragPreview(_activeDrag);
+        _activeDrag = null;
+      }
+    }
+
+    function renderDragPreview(e) {
+      const d = _activeDrag;
+      if (!d || !d.pg.isConnected) return;
+      const rect = d.pg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const curX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const curY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      clearDragPreview(d);
+
+      if (state.toolMode === "textbox") {
+        const x0 = Math.min(d.startX, curX), x1 = Math.max(d.startX, curX);
+        const y0 = Math.min(d.startY, curY), y1 = Math.max(d.startY, curY);
+        const w = Math.max(0.08, x1 - x0);
+        const h = Math.max(0.04, y1 - y0);
+        d.freeRectNorm = [x0, y0, Math.min(0.98, x0 + w), Math.min(0.98, y0 + h)];
+        const box = document.createElement("div");
+        box.className = "drag-free-box";
+        box.style.left = `${x0 * 100}%`;
+        box.style.top = `${y0 * 100}%`;
+        box.style.width = `${(d.freeRectNorm[2] - x0) * 100}%`;
+        box.style.height = `${(d.freeRectNorm[3] - y0) * 100}%`;
+        d.pg.appendChild(box);
+        d.previewBoxes.push(box);
+        return;
+      }
+
+      const words = state.pageData[d.pageIdx]?.words || [];
+      const sel = findSelectedWordsAndRects(words, d.startX, d.startY, curX, curY);
+      const matched = sel.rects;
+      const sw = state.toolMode === "topic-auto"
+        ? pickTopicColorForSelection(sel.text, words, Math.min(d.startY, curY))
+        : state.swatches[state.activeSwatchIdx];
+      const col = sw.hex;
+
+      if (matched.length > 0) {
+        const frag = document.createDocumentFragment();
+        for (const r of matched) {
+          const box = document.createElement("div");
+          box.className = "drag-preview-rect";
+          box.style.left = `${r[0] * 100}%`;
+          box.style.top = `${r[1] * 100}%`;
+          box.style.width = `${(r[2] - r[0]) * 100}%`;
+          box.style.height = `${(r[3] - r[1]) * 100}%`;
+          box.style.background = col;
+          box.style.opacity = String(state.opacity);
+          frag.appendChild(box);
+          d.previewBoxes.push(box);
+        }
+        d.pg.appendChild(frag);
+      } else if (Math.abs(curX - d.startX) > 0.015 && Math.abs(curY - d.startY) > 0.008) {
+        const x0 = Math.min(d.startX, curX), x1 = Math.max(d.startX, curX);
+        const y0 = Math.min(d.startY, curY), y1 = Math.max(d.startY, curY);
+        d.freeRectNorm = [x0, y0, x1, y1];
+        const box = document.createElement("div");
+        box.className = "drag-free-box";
+        box.style.left = `${x0 * 100}%`;
+        box.style.top = `${y0 * 100}%`;
+        box.style.width = `${(x1 - x0) * 100}%`;
+        box.style.height = `${(y1 - y0) * 100}%`;
+        box.style.background = col;
+        box.style.opacity = String(state.opacity);
+        d.pg.appendChild(box);
+        d.previewBoxes.push(box);
+      }
+    }
+
+    function finishActivePageDrag(e) {
+      const d = _activeDrag;
+      if (!d) return;
+      _activeDrag = null;
+      if (_dragMoveRaf !== null) {
+        cancelAnimationFrame(_dragMoveRaf);
+        _dragMoveRaf = null;
+      }
+      _lastDragEvent = null;
+      const savedFree = d.freeRectNorm;
+      clearDragPreview(d);
+
+      if (!e || !d.pg.isConnected) return;
+      const rect = d.pg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const curX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const curY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      if (state.toolMode === "textbox") {
+        const dragged = Math.abs(curX - d.startX) > 0.04 && Math.abs(curY - d.startY) > 0.025;
+        const x0 = Math.max(0.02, Math.min(0.82, dragged ? Math.min(d.startX, curX) : d.startX));
+        const y0 = Math.max(0.02, Math.min(0.90, dragged ? Math.min(d.startY, curY) : d.startY));
+        const x1 = dragged ? Math.min(0.98, Math.max(x0 + 0.14, Math.max(d.startX, curX))) : Math.min(0.98, x0 + 0.30);
+        const y1 = dragged ? Math.min(0.98, Math.max(y0 + 0.045, Math.max(d.startY, curY))) : Math.min(0.98, y0 + 0.085);
+        addTextBoxItem(d.pageIdx, [x0, y0, x1, y1], true);
+        return;
+      }
+
+      const words = state.pageData[d.pageIdx]?.words || [];
+      const sel = findSelectedWordsAndRects(words, d.startX, d.startY, curX, curY);
+      let rects = sel.rects;
+      if (rects.length === 0 && savedFree) {
+        rects = [savedFree];
+      }
+
+      if (rects.length > 0) {
+        let sw = state.swatches[state.activeSwatchIdx];
+        if (state.toolMode === "topic-auto") {
+          sw = pickTopicColorForSelection(sel.text, words, Math.min(d.startY, curY));
+          const newIdx = state.swatches.findIndex(s => s.id === sw.id);
+          if (newIdx >= 0) {
+            state.activeSwatchIdx = newIdx;
+            renderSwatches();
+          }
+        }
+        const item = { id: `hl_${state.nextId++}`, colorHex: sw.hex, colorId: sw.id, rects };
+        addHighlightItem(d.pageIdx, item, true);
+      } else {
+        selectTextBoxNode("");
+      }
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      if (!_activeDrag) return;
+      _lastDragEvent = e;
+      if (_dragMoveRaf !== null) return;
+      _dragMoveRaf = requestAnimationFrame(() => {
+        _dragMoveRaf = null;
+        if (_activeDrag && _lastDragEvent) renderDragPreview(_lastDragEvent);
+      });
+    });
+    window.addEventListener("mouseup", (e) => finishActivePageDrag(e));
+    window.addEventListener("blur", () => cancelActivePageDrag());
+
+    function attachPageInteraction(pg, pageIdx) {
+      const layer = pg.querySelector(".interact-layer");
+      layer.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || state.toolMode === "eraser") return;
+        const rect = pg.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        cancelActivePageDrag();
+        _activeDrag = {
+          pg,
+          pageIdx,
+          startX: (e.clientX - rect.left) / rect.width,
+          startY: (e.clientY - rect.top) / rect.height,
+          previewBoxes: [],
+          freeRectNorm: null,
+        };
+      });
+    }
+
+    function pickTopicColorForSelection(selectedText, pageWords, yPos) {
+      const t = (selectedText || "").toLowerCase();
+      const byId = (id) => state.swatches.find(s => s.id === id) || state.swatches[0];
+
+      // 0. Match user-added custom colours by keywords in their label first
+      const stopWords = new Set(["and", "the", "for", "with", "from", "that", "this", "into", "topic", "colour", "color", "notes", "custom"]);
+      for (const sw of state.swatches) {
+        if (!sw.custom || sw.enabled === false) continue;
+        const words = String(sw.label || "").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !stopWords.has(w));
+        if (words.some(w => new RegExp(`\\b${w}`, "i").test(t))) {
+          return sw;
+        }
+      }
+
+      // 1. Check semantic / study-role topic cues
+      if (/[=^]|formula|equation|log\s+[a-z]|mole|molar|velocity|acceleration|defined as/i.test(t)) return byId("mint");
+      if (/\b(except|exception|not|never|always|only|false|incorrect|absence|lack|unlike)\b/i.test(t)) return byId("coral");
+      if (/\d+%|\b(18|19|20)\d{2}\b|\b\d+(\.\d+)?\s*(cm|mm|m|km|kg|g|ml|l|mg|hz|nm|days|weeks|years|million|billion)\b/i.test(t)) return byId("orange");
+      if (/\b(scientist|discovered|proposed|coined|darwin|mendel|humboldt|wilson|linnaeus|tilman|ehrlich|pasteur|fleming|watson|crick)\b/i.test(t)) return byId("green");
+      if (/\b(because|due to|leads to|results in|therefore|hence|causes|promotes|stimulates|inhibits|regulates)\b/i.test(t)) return byId("purple");
+      if (/\b(phase|cycle|stage|step|process|followed by|mitosis|meiosis|spermatogenesis|oogenesis|fertilisation|implantation|glycolysis|krebs)\b/i.test(t)) return byId("lime");
+      if (/\b(enzyme|catalyst|reagent|acid|alkali|oxide|reaction|oxidation|reduction|hydrolysis|polymer|ester|amine|ketone)\b/i.test(t)) return byId("amber");
+      if (/\b(disease|disorder|syndrome|cancer|vaccine|immunity|allergy|deficiency|infection|therapy|diagnosis|symptom)\b/i.test(t)) return byId("sky");
+      if (/\b(gland|duct|membrane|layer|cortex|medulla|tissue|organ|epithelium|follicle|tubule|chamber|valve|figure)\b/i.test(t)) return byId("magenta");
+      if (/\b(greater|smaller|higher|lower|more than|less than|whereas|compared|trend|increases|decreases)\b/i.test(t)) return byId("lavender");
+      if (/\b(law|principle|rule|hypothesis|theory|postulate|theorem|concludes)\b/i.test(t)) return byId("pink");
+      if (/\b(example|e\.g\.|such as|including|india|amazon|himalaya|ghats|lake|forest|africa)\b/i.test(t)) return byId("blue");
+
+      // 2. Fall back to the nearest preceding numbered NCERT topic heading on the page
+      if (Array.isArray(pageWords)) {
+        let nearestHeading = "";
+        let bestY = -1;
+        for (const w of pageWords) {
+          const wordText = String(w[4] || "");
+          if (w[1] <= yPos && w[1] > bestY && /^\d+\.\d+/.test(wordText)) {
+            bestY = w[1];
+            nearestHeading = wordText;
+          }
+        }
+        if (nearestHeading) {
+          let hash = 0;
+          for (let i = 0; i < nearestHeading.length; i++) hash = (hash * 31 + nearestHeading.charCodeAt(i)) >>> 0;
+          const active = state.swatches.filter(s => s.enabled !== false);
+          if (active.length > 0) return active[hash % active.length];
+        }
+      }
+      return byId("cyan");
+    }
+
+    function findSelectedWordsAndRects(words, xA, yA, xB, yB) {
+      if (!words || words.length === 0) return { rects: [], text: "" };
+      const minX = Math.min(xA, xB), maxX = Math.max(xA, xB);
+      const minY = Math.min(yA, yB), maxY = Math.max(yA, yB);
+      const lineTol = 0.012;
+
+      const hits = [];
+      for (const w of words) {
+        const [wx0, wy0, wx1, wy1] = w;
+        const wyMid = (wy0 + wy1) * 0.5;
+        if (wyMid >= minY - lineTol && wyMid <= maxY + lineTol) {
+          if (wx1 >= minX && wx0 <= maxX) {
+            hits.push(w);
+          }
+        }
+      }
+      if (hits.length === 0) return { rects: [], text: "" };
+
+      hits.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      const text = hits.map(w => w[4] || "").join(" ").trim();
+      const lines = [];
+      for (const w of hits) {
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(((last[1] + last[3]) * 0.5) - ((w[1] + w[3]) * 0.5)) < 0.011) {
+          last[0] = Math.min(last[0], w[0]);
+          last[1] = Math.min(last[1], w[1]);
+          last[2] = Math.max(last[2], w[2]);
+          last[3] = Math.max(last[3], w[3]);
+        } else {
+          lines.push([w[0], w[1], w[2], w[3]]);
+        }
+      }
+      return { rects: lines, text };
+    }
+
+    function addHighlightItem(pageIdx, item, recordUndo) {
+      if (!state.highlights[pageIdx]) state.highlights[pageIdx] = [];
+      state.highlights[pageIdx].push(item);
+      if (recordUndo) {
+        state.undoStack.push({ type: "add", pageIdx, item });
+        state.redoStack = [];
+        updateUndoRedoUI();
+        scheduleAutoSave();
+      }
+      renderPageHighlights(pageIdx);
+    }
+
+    function removeHighlightItem(pageIdx, itemId, recordUndo) {
+      const arr = state.highlights[pageIdx] || [];
+      const idx = arr.findIndex(x => x.id === itemId);
+      if (idx === -1) return;
+      const [removed] = arr.splice(idx, 1);
+      if (recordUndo) {
+        state.undoStack.push({ type: "remove", pageIdx, item: removed });
+        state.redoStack = [];
+        updateUndoRedoUI();
+        scheduleAutoSave();
+      }
+      renderPageHighlights(pageIdx);
+    }
+
+    function renderPageHighlights(pageIdx) {
+      const pg = document.getElementById(`pdf-page-${pageIdx}`);
+      if (!pg) return;
+      const layer = pg.querySelector(".hl-layer");
+      layer.innerHTML = "";
+      const items = state.highlights[pageIdx] || [];
+      for (const item of items) {
+        const grp = document.createElement("div");
+        grp.className = "hl-group";
+        for (const r of item.rects) {
+          const el = document.createElement("div");
+          el.className = "hl-rect";
+          el.style.left = `${r[0] * 100}%`;
+          el.style.top = `${r[1] * 100}%`;
+          el.style.width = `${(r[2] - r[0]) * 100}%`;
+          el.style.height = `${(r[3] - r[1]) * 100}%`;
+          el.style.background = item.colorHex;
+          el.onclick = (e) => {
+            if (state.toolMode === "eraser") {
+              e.stopPropagation();
+              removeHighlightItem(pageIdx, item.id, true);
+            }
+          };
+          grp.appendChild(el);
+        }
+        layer.appendChild(grp);
+      }
+    }
+
+    function renderPageAnnots(pageIdx) {
+      const pg = document.getElementById(`pdf-page-${pageIdx}`);
+      if (!pg) return;
+      const layer = pg.querySelector(".annot-layer");
+      const tbLayer = pg.querySelector(".tb-layer") || layer;
+      layer.innerHTML = "";
+      if (tbLayer !== layer) tbLayer.innerHTML = "";
+      const a = state.annots[pageIdx];
+      if (!a) return;
+      const scaleFont = state.zoom;
+
+      for (const r of a.formulas || []) {
+        const div = document.createElement("div");
+        div.className = "formula-rect";
+        div.style.left = `${r[0] * 100}%`;
+        div.style.top = `${r[1] * 100}%`;
+        div.style.width = `${(r[2] - r[0]) * 100}%`;
+        div.style.height = `${(r[3] - r[1]) * 100}%`;
+        layer.appendChild(div);
+      }
+
+      for (const pt of a.checks || []) {
+        const sp = document.createElement("span");
+        sp.className = "var-check";
+        sp.textContent = "✓";
+        sp.style.left = `${pt[0] * 100}%`;
+        sp.style.top = `${pt[1] * 100}%`;
+        sp.style.fontSize = `${Math.round(12 * scaleFont)}px`;
+        layer.appendChild(sp);
+      }
+
+      for (const p of a.pyqs || []) {
+        const div = document.createElement("div");
+        div.className = "pyq-tag";
+        div.style.left = `${p.rect[0] * 100}%`;
+        div.style.top = `${p.rect[1] * 100}%`;
+        div.style.width = `${(p.rect[2] - p.rect[0]) * 100}%`;
+        div.style.height = `${(p.rect[3] - p.rect[1]) * 100}%`;
+        div.style.fontSize = `${Math.max(6, Math.round(7.2 * scaleFont))}px`;
+        div.textContent = p.text;
+        layer.appendChild(div);
+      }
+
+      (a.flowcharts || []).forEach((f, fcIdx) => {
+        const div = document.createElement("div");
+        div.className = "margin-card" + (f.noteType === "mnemonic" ? " mnemonic" : "");
+        div.title = "Drag to move anywhere on page";
+        div.style.left = `${f.rect[0] * 100}%`;
+        div.style.top = `${f.rect[1] * 100}%`;
+        div.style.width = `${(f.rect[2] - f.rect[0]) * 100}%`;
+        div.style.height = `${(f.rect[3] - f.rect[1]) * 100}%`;
+        div.style.fontSize = `${Math.max(7, Math.round(8.2 * scaleFont))}px`;
+        div.innerText = f.text;
+        div.addEventListener("mousedown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (state.toolMode === "eraser") {
+            const [removed] = a.flowcharts.splice(fcIdx, 1);
+            state.undoStack.push({ type: "fc_remove", pageIdx, fcIdx, item: removed });
+            state.redoStack = [];
+            updateUndoRedoUI();
+            renderPageAnnots(pageIdx);
+            scheduleAutoSave();
+            return;
+          }
+          selectTextBoxNode("");
+          const pgRect = pg.getBoundingClientRect();
+          const sx = e.clientX, sy = e.clientY;
+          const orig = [...f.rect];
+          const w = orig[2] - orig[0], h = orig[3] - orig[1];
+          div.classList.add("dragging");
+          const onMove = (me) => {
+            const dx = (me.clientX - sx) / pgRect.width;
+            const dy = (me.clientY - sy) / pgRect.height;
+            const nx0 = Math.max(0.01, Math.min(1 - w - 0.01, orig[0] + dx));
+            const ny0 = Math.max(0.01, Math.min(1 - h - 0.01, orig[1] + dy));
+            f.rect = [nx0, ny0, nx0 + w, ny0 + h];
+            div.style.left = `${nx0 * 100}%`;
+            div.style.top = `${ny0 * 100}%`;
+          };
+          const onUp = () => {
+            div.classList.remove("dragging");
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            window.removeEventListener("blur", onUp);
+            if (Math.abs(f.rect[0] - orig[0]) > 0.001 || Math.abs(f.rect[1] - orig[1]) > 0.001) {
+              state.undoStack.push({ type: "fc_move", pageIdx, fcIdx, beforeRect: orig, afterRect: [...f.rect] });
+              state.redoStack = [];
+              updateUndoRedoUI();
+              scheduleAutoSave();
+            }
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+          window.addEventListener("blur", onUp);
+        });
+        tbLayer.appendChild(div);
+      });
+
+      const pgPtsW = (state.pageSizes[pageIdx]?.w) || 595;
+      const tbScale = (BASE_PAGE_WIDTH * state.zoom) / pgPtsW;
+      for (const tb of a.textboxes || []) {
+        const node = document.createElement("div");
+        node.className = "text-box-node" + (state.selectedTbId === tb.id ? " selected" : "");
+        node.dataset.tbId = tb.id;
+        node.style.left = `${tb.rect[0] * 100}%`;
+        node.style.top = `${tb.rect[1] * 100}%`;
+        node.style.width = `${(tb.rect[2] - tb.rect[0]) * 100}%`;
+        node.style.height = `${(tb.rect[3] - tb.rect[1]) * 100}%`;
+        node.style.background = tb.bgHex && tb.bgHex !== "transparent" ? tb.bgHex : "transparent";
+
+        const tbFontPx = Math.max(8, Math.round((tb.fontSize || 11) * tbScale * 10) / 10);
+        const bar = document.createElement("div");
+        bar.className = "tb-toolbar";
+        bar.style.top = tb.rect[1] < 0.065 ? "calc(100% + 4px)" : "-32px";
+        bar.innerHTML = `<span class="tb-drag" title="Drag to move">&#x2630;</span>`;
+        ["#111827", "#0284C7", "#DC2626", "#059669", "#7C3AED"].forEach(ink => {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "tb-dot";
+          dot.style.background = ink;
+          dot.title = "Text color";
+          dot.onmousedown = (ev) => ev.stopPropagation();
+          dot.onclick = (ev) => {
+            ev.stopPropagation();
+            tb.colorHex = ink;
+            ta.style.color = ink;
+            scheduleAutoSave();
+          };
+          bar.appendChild(dot);
+        });
+
+        const fillBtn = document.createElement("button");
+        fillBtn.type = "button";
+        fillBtn.className = "tb-mini-btn";
+        fillBtn.textContent = "Fill";
+        fillBtn.title = "Cycle background (Cream / White / Clear)";
+        fillBtn.onmousedown = (ev) => ev.stopPropagation();
+        fillBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const cycle = ["#FFFDF5", "#FFFFFF", "transparent"];
+          const curIdx = cycle.indexOf(tb.bgHex || "#FFFDF5");
+          tb.bgHex = cycle[(curIdx + 1) % cycle.length];
+          node.style.background = tb.bgHex;
+          scheduleAutoSave();
+        };
+        bar.appendChild(fillBtn);
+
+        const decBtn = document.createElement("button");
+        decBtn.type = "button";
+        decBtn.className = "tb-mini-btn";
+        decBtn.textContent = "A-";
+        decBtn.onmousedown = (ev) => ev.stopPropagation();
+        decBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          tb.fontSize = Math.max(8, (tb.fontSize || 11) - 1.5);
+          ta.style.fontSize = `${Math.max(8, Math.round(tb.fontSize * tbScale * 10) / 10)}px`;
+          scheduleAutoSave();
+        };
+        bar.appendChild(decBtn);
+
+        const incBtn = document.createElement("button");
+        incBtn.type = "button";
+        incBtn.className = "tb-mini-btn";
+        incBtn.textContent = "A+";
+        incBtn.onmousedown = (ev) => ev.stopPropagation();
+        incBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          tb.fontSize = Math.min(24, (tb.fontSize || 11) + 1.5);
+          ta.style.fontSize = `${Math.max(8, Math.round(tb.fontSize * tbScale * 10) / 10)}px`;
+          scheduleAutoSave();
+        };
+        bar.appendChild(incBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "tb-mini-btn del";
+        delBtn.innerHTML = "&#x2715;";
+        delBtn.title = "Delete Text Box";
+        delBtn.onmousedown = (ev) => ev.stopPropagation();
+        delBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          removeTextBoxItem(pageIdx, tb.id, true);
+        };
+        bar.appendChild(delBtn);
+        node.appendChild(bar);
+
+        const ta = document.createElement("textarea");
+        ta.placeholder = "Type note...";
+        ta.value = tb.text || "";
+        ta.style.color = tb.colorHex || "#111827";
+        ta.style.fontSize = `${tbFontPx}px`;
+        ta.addEventListener("focus", () => {
+          if (state.toolMode === "eraser") {
+            removeTextBoxItem(pageIdx, tb.id, true);
+            return;
+          }
+          selectTextBoxNode(tb.id);
+        });
+        ta.addEventListener("input", () => {
+          tb.text = ta.value;
+          scheduleAutoSave();
+        });
+        node.appendChild(ta);
+
+        const resizer = document.createElement("div");
+        resizer.className = "tb-resize";
+        node.appendChild(resizer);
+
+        // Drag to move via toolbar grip
+        bar.querySelector(".tb-drag").addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          selectTextBoxNode(tb.id);
+          const pgRect = pg.getBoundingClientRect();
+          const sx = e.clientX, sy = e.clientY;
+          const orig = [...tb.rect];
+          const w = orig[2] - orig[0], h = orig[3] - orig[1];
+          const onMove = (me) => {
+            const dx = (me.clientX - sx) / pgRect.width;
+            const dy = (me.clientY - sy) / pgRect.height;
+            const nx0 = Math.max(0.01, Math.min(1 - w - 0.01, orig[0] + dx));
+            const ny0 = Math.max(0.01, Math.min(1 - h - 0.01, orig[1] + dy));
+            tb.rect = [nx0, ny0, nx0 + w, ny0 + h];
+            node.style.left = `${nx0 * 100}%`;
+            node.style.top = `${ny0 * 100}%`;
+          };
+          const onUp = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            window.removeEventListener("blur", onUp);
+            scheduleAutoSave();
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+          window.addEventListener("blur", onUp);
+        });
+
+        // Bottom-right corner resize handle
+        resizer.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const pgRect = pg.getBoundingClientRect();
+          const sx = e.clientX, sy = e.clientY;
+          const orig = [...tb.rect];
+          const onMove = (me) => {
+            const dx = (me.clientX - sx) / pgRect.width;
+            const dy = (me.clientY - sy) / pgRect.height;
+            const nx1 = Math.max(orig[0] + 0.08, Math.min(0.99, orig[2] + dx));
+            const ny1 = Math.max(orig[1] + 0.035, Math.min(0.99, orig[3] + dy));
+            tb.rect = [orig[0], orig[1], nx1, ny1];
+            node.style.width = `${(nx1 - orig[0]) * 100}%`;
+            node.style.height = `${(ny1 - orig[1]) * 100}%`;
+          };
+          const onUp = () => {
+            window.removeEventListener("mousemove", onMove);
+            window.removeEventListener("mouseup", onUp);
+            window.removeEventListener("blur", onUp);
+            scheduleAutoSave();
+          };
+          window.addEventListener("mousemove", onMove);
+          window.addEventListener("mouseup", onUp);
+          window.addEventListener("blur", onUp);
+        });
+
+        node.addEventListener("mousedown", (e) => {
+          e.stopPropagation();
+          if (state.toolMode === "eraser") {
+            removeTextBoxItem(pageIdx, tb.id, true);
+            return;
+          }
+          selectTextBoxNode(tb.id);
+          if (e.target !== ta && !e.target.closest(".tb-toolbar") && !e.target.closest(".tb-resize")) {
+            setTimeout(() => ta.focus(), 0);
+          }
+        });
+
+        node.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (state.toolMode !== "eraser" && !e.target.closest(".tb-toolbar") && !e.target.closest(".tb-resize")) {
+            selectTextBoxNode(tb.id);
+            if (document.activeElement !== ta) ta.focus();
+          }
+        });
+
+        tbLayer.appendChild(node);
+      }
+    }
+
+    function selectTextBoxNode(tbId) {
+      state.selectedTbId = tbId || "";
+      document.querySelectorAll(".text-box-node").forEach(el => {
+        el.classList.toggle("selected", el.dataset.tbId === state.selectedTbId);
+      });
+    }
+
+    document.addEventListener("mousedown", (e) => {
+      if (!e.target.closest(".text-box-node")) {
+        selectTextBoxNode("");
+      }
+    });
+
+    function addTextBoxItem(pageIdx, rectNorm, focusNew = true, existingItem = null) {
+      if (!state.annots[pageIdx]) {
+        state.annots[pageIdx] = { formulas: [], checks: [], pyqs: [], flowcharts: [], textboxes: [] };
+      }
+      if (!Array.isArray(state.annots[pageIdx].textboxes)) {
+        state.annots[pageIdx].textboxes = [];
+      }
+      const item = existingItem || {
+        id: `tb_${state.nextId++}`,
+        rect: rectNorm,
+        text: "",
+        colorHex: "#111827",
+        bgHex: "#FFFDF5",
+        fontSize: 11,
+      };
+      state.annots[pageIdx].textboxes.push(item);
+      if (!existingItem) {
+        state.undoStack.push({ type: "tb_add", pageIdx, item });
+        state.redoStack = [];
+        updateUndoRedoUI();
+        scheduleAutoSave();
+      }
+      state.selectedTbId = item.id;
+      renderPageAnnots(pageIdx);
+      if (focusNew) {
+        const focusTa = () => {
+          const ta = document.querySelector(`.text-box-node[data-tb-id="${item.id}"] textarea`);
+          if (ta) ta.focus();
+        };
+        focusTa();
+        requestAnimationFrame(focusTa);
+      }
+      return item;
+    }
+
+    function removeTextBoxItem(pageIdx, tbId, recordUndo) {
+      const arr = state.annots[pageIdx]?.textboxes;
+      if (!Array.isArray(arr)) return;
+      const idx = arr.findIndex(x => x.id === tbId);
+      if (idx === -1) return;
+      const [removed] = arr.splice(idx, 1);
+      if (state.selectedTbId === tbId) state.selectedTbId = "";
+      if (recordUndo) {
+        state.undoStack.push({ type: "tb_remove", pageIdx, item: removed });
+        state.redoStack = [];
+        updateUndoRedoUI();
+        scheduleAutoSave();
+      }
+      renderPageAnnots(pageIdx);
+    }
+
+    function undo() {
+      const op = state.undoStack.pop();
+      if (!op) return;
+      if (op.type === "add") {
+        removeHighlightItem(op.pageIdx, op.item.id, false);
+        state.redoStack.push(op);
+      } else if (op.type === "remove") {
+        addHighlightItem(op.pageIdx, op.item, false);
+        state.redoStack.push(op);
+      } else if (op.type === "tb_add") {
+        removeTextBoxItem(op.pageIdx, op.item.id, false);
+        state.redoStack.push(op);
+      } else if (op.type === "tb_remove") {
+        addTextBoxItem(op.pageIdx, op.item.rect, false, op.item);
+        state.redoStack.push(op);
+      } else if (op.type === "fc_move") {
+        const fc = state.annots[op.pageIdx]?.flowcharts?.[op.fcIdx];
+        if (fc) {
+          fc.rect = [...op.beforeRect];
+          renderPageAnnots(op.pageIdx);
+        }
+        state.redoStack.push(op);
+      } else if (op.type === "fc_remove") {
+        if (!state.annots[op.pageIdx]) state.annots[op.pageIdx] = { formulas: [], checks: [], pyqs: [], flowcharts: [], textboxes: [] };
+        if (!Array.isArray(state.annots[op.pageIdx].flowcharts)) state.annots[op.pageIdx].flowcharts = [];
+        state.annots[op.pageIdx].flowcharts.splice(op.fcIdx, 0, op.item);
+        renderPageAnnots(op.pageIdx);
+        state.redoStack.push(op);
+      } else if (op.type === "batch") {
+        for (const pIdx of Object.keys(op.added)) {
+          const ids = new Set(op.added[pIdx].map(x => x.id));
+          state.highlights[pIdx] = (state.highlights[pIdx] || []).filter(x => !ids.has(x.id));
+          renderPageHighlights(Number(pIdx));
+        }
+        state.redoStack.push(op);
+      }
+      updateUndoRedoUI();
+      scheduleAutoSave();
+    }
+
+    function redo() {
+      const op = state.redoStack.pop();
+      if (!op) return;
+      if (op.type === "add") {
+        addHighlightItem(op.pageIdx, op.item, false);
+        state.undoStack.push(op);
+      } else if (op.type === "remove") {
+        removeHighlightItem(op.pageIdx, op.item.id, false);
+        state.undoStack.push(op);
+      } else if (op.type === "tb_add") {
+        addTextBoxItem(op.pageIdx, op.item.rect, false, op.item);
+        state.undoStack.push(op);
+      } else if (op.type === "tb_remove") {
+        removeTextBoxItem(op.pageIdx, op.item.id, false);
+        state.undoStack.push(op);
+      } else if (op.type === "fc_move") {
+        const fc = state.annots[op.pageIdx]?.flowcharts?.[op.fcIdx];
+        if (fc) {
+          fc.rect = [...op.afterRect];
+          renderPageAnnots(op.pageIdx);
+        }
+        state.undoStack.push(op);
+      } else if (op.type === "fc_remove") {
+        if (state.annots[op.pageIdx]?.flowcharts) {
+          state.annots[op.pageIdx].flowcharts.splice(op.fcIdx, 1);
+          renderPageAnnots(op.pageIdx);
+        }
+        state.undoStack.push(op);
+      } else if (op.type === "batch") {
+        for (const pIdx of Object.keys(op.added)) {
+          if (!state.highlights[pIdx]) state.highlights[pIdx] = [];
+          state.highlights[pIdx].push(...op.added[pIdx]);
+          renderPageHighlights(Number(pIdx));
+        }
+        state.undoStack.push(op);
+      }
+      updateUndoRedoUI();
+      scheduleAutoSave();
+    }
+
+    function updateUndoRedoUI() {
+      document.getElementById("undoBtn").disabled = state.undoStack.length === 0;
+      document.getElementById("redoBtn").disabled = state.redoStack.length === 0;
+    }
+
+    document.getElementById("undoBtn").onclick = undo;
+    document.getElementById("redoBtn").onclick = redo;
+
+    // =========================================================================
+    // Floating Bottom Pill: Swatches (+ Add More Colours), Keys, Eraser, Popover
+    // =========================================================================
+    const EXTRA_COLOR_PRESETS = [
+      "#FF6B9D", "#00F5D4", "#FEE440", "#9B5DE5", "#F15BB5",
+      "#00BBF9", "#FF8811", "#8AC926", "#FF595E", "#6FFFE9",
+      "#F7B731", "#A55EEA"
+    ];
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function nextDistinctHex() {
+      const used = new Set(state.swatches.map(s => String(s.hex || "").toUpperCase()));
+      const fresh = EXTRA_COLOR_PRESETS.find(c => !used.has(c.toUpperCase()));
+      if (fresh) return fresh;
+      const idx = state.swatches.length % EXTRA_COLOR_PRESETS.length;
+      return EXTRA_COLOR_PRESETS[idx];
+    }
+
+    function nextAvailableShortcutKey() {
+      const used = new Set(state.swatches.map(s => String(s.key || "").toUpperCase()));
+      const pool = "BCDEFGHIJKNOPQRTUVWXYZ1234567890";
+      for (const ch of pool) {
+        if (!used.has(ch)) return ch;
+      }
+      return "+";
+    }
+
+    function makeCustomSwatchId(label) {
+      const base = String(label || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 18) || "custom";
+      const existing = new Set(state.swatches.map(s => s.id));
+      let cand = `c_${base}`;
+      let n = 2;
+      while (existing.has(cand)) {
+        cand = `c_${base}_${n++}`;
+      }
+      return cand;
+    }
+
+    function updateAppearanceCountUI() {
+      const total = state.swatches.length;
+      const titleEl = document.getElementById("appearancePopTitle");
+      if (titleEl) titleEl.textContent = `Highlight Appearance (${total} Colours)`;
+      const allBtn = document.getElementById("presetAllBtn");
+      if (allBtn) allBtn.textContent = `All ${total}`;
+    }
+
+    function renderQuickColorChips() {
+      const box = document.getElementById("quickColorChips");
+      if (!box) return;
+      const curHex = (document.getElementById("newSwatchHex")?.value || "").toUpperCase();
+      box.innerHTML = "";
+      EXTRA_COLOR_PRESETS.forEach((hex) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "quick-chip" + (hex.toUpperCase() === curHex ? " selected" : "");
+        chip.style.background = hex;
+        chip.title = `Select ${hex}`;
+        chip.onclick = () => {
+          document.getElementById("newSwatchHex").value = hex;
+          renderQuickColorChips();
+        };
+        box.appendChild(chip);
+      });
+    }
+
+    function prepareNewSwatchInputs() {
+      const hexInp = document.getElementById("newSwatchHex");
+      const keyInp = document.getElementById("newSwatchKey");
+      if (hexInp) hexInp.value = nextDistinctHex();
+      if (keyInp) keyInp.value = nextAvailableShortcutKey();
+      renderQuickColorChips();
+    }
+
+    function addCustomSwatch(hexOverride, labelOverride, keyOverride) {
+      const hexInp = document.getElementById("newSwatchHex");
+      const lblInp = document.getElementById("newSwatchLabel");
+      const keyInp = document.getElementById("newSwatchKey");
+      const hex = String(hexOverride || hexInp.value || nextDistinctHex()).trim();
+      const label = String(labelOverride ?? lblInp.value ?? "").trim() || `Custom Colour ${state.swatches.length + 1}`;
+      const rawKey = String(keyOverride ?? keyInp.value ?? nextAvailableShortcutKey()).trim().toUpperCase();
+      const key = rawKey ? rawKey[0] : nextAvailableShortcutKey();
+
+      const newSw = {
+        id: makeCustomSwatchId(label),
+        key,
+        hex: hex.startsWith("#") ? hex.toUpperCase() : `#${hex.toUpperCase()}`,
+        label,
+        enabled: true,
+        custom: true,
+      };
+      state.swatches.push(newSw);
+      state.activeSwatchIdx = state.swatches.length - 1;
+      setToolMode("highlight");
+      if (!labelOverride && lblInp) lblInp.value = "";
+      prepareNewSwatchInputs();
+      renderSwatches();
+      renderCustomPopoverList();
+      persistUiPrefs();
+      const row = document.getElementById("swatchesRow");
+      if (row) row.scrollLeft = row.scrollWidth;
+      showToast(`Added colour: ${newSw.label}`);
+      return newSw;
+    }
+
+    function removeCustomSwatch(idx) {
+      const sw = state.swatches[idx];
+      if (!sw || !sw.custom) return;
+      state.swatches.splice(idx, 1);
+      if (state.activeSwatchIdx >= state.swatches.length) {
+        state.activeSwatchIdx = Math.max(0, state.swatches.length - 1);
+      } else if (state.activeSwatchIdx > idx) {
+        state.activeSwatchIdx -= 1;
+      }
+      renderSwatches();
+      renderCustomPopoverList();
+      prepareNewSwatchInputs();
+      persistUiPrefs();
+    }
+
+    function renderSwatches() {
+      const row = document.getElementById("swatchesRow");
+      row.innerHTML = "";
+      state.swatches.forEach((sw, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch-btn" + (idx === state.activeSwatchIdx ? " active" : "");
+        btn.dataset.swatchIdx = String(idx);
+        btn.style.background = sw.hex;
+        btn.title = `[${sw.key || "•"}] ${sw.label}`;
+        if (idx === state.activeSwatchIdx) {
+          btn.style.boxShadow = `0 0 12px ${sw.hex}, 0 0 0 2px #FFFFFF`;
+        }
+        btn.innerHTML = `<span class="swatch-key">${escapeHtml(sw.key || "•")}</span>`;
+        btn.onclick = () => {
+          state.activeSwatchIdx = idx;
+          setToolMode("highlight");
+          renderSwatches();
+        };
+        row.appendChild(btn);
+      });
+      updateAppearanceCountUI();
+    }
+
+    function setToolMode(mode) {
+      state.toolMode = mode;
+      document.getElementById("modeHighlightBtn").classList.toggle("active", mode === "highlight");
+      document.getElementById("modeTopicAutoBtn").classList.toggle("active", mode === "topic-auto");
+      document.getElementById("modeTextBoxBtn").classList.toggle("active", mode === "textbox");
+      document.getElementById("modeEraserBtn").classList.toggle("active", mode === "eraser");
+      document.querySelectorAll(".pdf-page").forEach(pg => {
+        pg.classList.toggle("eraser-mode", mode === "eraser");
+        pg.classList.toggle("textbox-mode", mode === "textbox");
+      });
+    }
+
+    document.getElementById("modeHighlightBtn").onclick = () => setToolMode("highlight");
+    document.getElementById("modeTopicAutoBtn").onclick = () => setToolMode("topic-auto");
+    document.getElementById("modeTextBoxBtn").onclick = () => setToolMode("textbox");
+    document.getElementById("modeEraserBtn").onclick = () => setToolMode("eraser");
+
+    function updateOpacityUI() {
+      const pct = `${Math.round(state.opacity * 100)}%`;
+      document.getElementById("opacityBadgeBtn").textContent = pct;
+      document.getElementById("opacitySliderVal").textContent = pct;
+      document.getElementById("opacitySlider").value = String(Math.round(state.opacity * 100));
+      const scroller = document.getElementById("canvasScroll");
+      if (scroller) scroller.style.setProperty("--hl-opacity", String(state.opacity));
+    }
+
+    function renderCustomPopoverList() {
+      const list = document.getElementById("swatchCustomList");
+      list.innerHTML = "";
+      state.swatches.forEach((sw, idx) => {
+        const row = document.createElement("div");
+        row.className = "swatch-custom-item";
+        row.innerHTML = `
+          <input type="checkbox" ${sw.enabled !== false ? "checked" : ""} title="Use in Auto-Highlight" />
+          <span class="k-tag">${escapeHtml(sw.key || "•")}</span>
+          <input type="color" value="${escapeHtml(sw.hex)}" />
+          <input class="pop-input" type="text" value="${escapeHtml(sw.label)}" />
+          ${sw.custom ? `<button class="swatch-del-btn" type="button" title="Remove custom colour">&#x2715;</button>` : ""}
+        `;
+        const enChk = row.querySelector('input[type="checkbox"]');
+        const colInp = row.querySelector('input[type="color"]');
+        const lblInp = row.querySelector('input[type="text"]');
+        const delBtn = row.querySelector('.swatch-del-btn');
+        enChk.addEventListener("change", (e) => {
+          state.swatches[idx].enabled = e.target.checked;
+          persistUiPrefs();
+        });
+        colInp.addEventListener("input", (e) => {
+          state.swatches[idx].hex = e.target.value;
+          renderSwatches();
+          persistUiPrefs();
+        });
+        lblInp.addEventListener("change", (e) => {
+          state.swatches[idx].label = e.target.value.trim() || sw.id;
+          renderSwatches();
+          persistUiPrefs();
+        });
+        if (delBtn) {
+          delBtn.addEventListener("click", () => removeCustomSwatch(idx));
+        }
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("addCustomSwatchBtn").addEventListener("click", () => addCustomSwatch());
+    document.getElementById("newSwatchLabel").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addCustomSwatch();
+      }
+    });
+    document.getElementById("newSwatchHex").addEventListener("input", renderQuickColorChips);
+    document.getElementById("quickAddSwatchBtn").addEventListener("click", () => {
+      document.getElementById("apiPopover").classList.remove("open");
+      document.getElementById("libraryPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.remove("open");
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      const pop = document.getElementById("opacityPopover");
+      pop.classList.add("open");
+      document.getElementById("opacityBadgeBtn").classList.add("open");
+      prepareNewSwatchInputs();
+      document.getElementById("newSwatchLabel").focus();
+    });
+
+    document.getElementById("opacitySlider").addEventListener("input", (e) => {
+      state.opacity = Number(e.target.value) / 100;
+      updateOpacityUI();
+    });
+    document.getElementById("opacitySlider").addEventListener("change", () => {
+      persistUiPrefs();
+      scheduleAutoSave();
+    });
+
+    document.getElementById("opacityBadgeBtn").onclick = () => {
+      document.getElementById("apiPopover").classList.remove("open");
+      document.getElementById("libraryPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.remove("open");
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      const pop = document.getElementById("opacityPopover");
+      const open = pop.classList.toggle("open");
+      document.getElementById("opacityBadgeBtn").classList.toggle("open", open);
+    };
+    document.getElementById("closePopBtn").onclick = () => {
+      document.getElementById("opacityPopover").classList.remove("open");
+      document.getElementById("opacityBadgeBtn").classList.remove("open");
+    };
+    document.getElementById("resetSwatchesBtn").onclick = () => {
+      state.swatches = JSON.parse(JSON.stringify(DEFAULT_SWATCHES));
+      state.activeSwatchIdx = 2;
+      state.opacity = 0.38;
+      renderSwatches();
+      renderCustomPopoverList();
+      prepareNewSwatchInputs();
+      updateOpacityUI();
+      persistUiPrefs();
+    };
+    document.getElementById("presetAllBtn").onclick = () => {
+      state.swatches.forEach(s => { s.enabled = true; });
+      renderCustomPopoverList();
+      persistUiPrefs();
+    };
+    document.getElementById("presetFiveBtn").onclick = () => {
+      const five = new Set(["green", "pink", "cyan", "purple", "yellow"]);
+      state.swatches.forEach(s => { s.enabled = five.has(s.id); });
+      renderCustomPopoverList();
+      persistUiPrefs();
+    };
+    document.getElementById("modelSelect").addEventListener("change", (e) => {
+      document.getElementById("customModelInput").style.display = e.target.value === "__custom__" ? "block" : "none";
+    });
+    document.getElementById("toggleApiKeyBtn").addEventListener("click", () => {
+      const inp = document.getElementById("apiKeyInput");
+      const btn = document.getElementById("toggleApiKeyBtn");
+      const hidden = inp.type === "password";
+      inp.type = hidden ? "text" : "password";
+      btn.textContent = hidden ? "Hide" : "Show";
+    });
+    function maskApiKey(k) {
+      if (!k || k.length < 10) return "••••";
+      return `${k.slice(0, 6)}••••${k.slice(-4)}`;
+    }
+
+    function getActiveApiKey() {
+      const found = state.apiKeys.find(k => k.id === state.activeKeyId) || state.apiKeys[0];
+      return found ? found.key : document.getElementById("apiKeyInput").value.trim();
+    }
+
+    function renderApiKeyList() {
+      const list = document.getElementById("apiKeyList");
+      list.innerHTML = "";
+      if (state.apiKeys.length === 0) {
+        list.innerHTML = `<div style="font-size:11px;color:var(--text-muted);padding:4px 2px;">No saved keys yet. Paste a Gemini API key above and click + Add.</div>`;
+        return;
+      }
+      state.apiKeys.forEach((entry) => {
+        const active = entry.id === state.activeKeyId;
+        const row = document.createElement("div");
+        row.className = "key-item" + (active ? " active" : "");
+        row.innerHTML = `
+          <div class="key-item-meta">
+            <span class="key-item-lbl">${entry.label}${active ? " • Active" : ""}</span>
+            <span class="key-item-mask">${maskApiKey(entry.key)}</span>
+          </div>
+          <button class="status-stop" type="button" title="Remove key">&#x2715;</button>
+        `;
+        row.onclick = async () => {
+          state.activeKeyId = entry.id;
+          renderApiKeyList();
+          updateKeyToolBadge();
+          await saveCurrentAiSettings();
+        };
+        row.querySelector("button").onclick = async (e) => {
+          e.stopPropagation();
+          state.apiKeys = state.apiKeys.filter(k => k.id !== entry.id);
+          if (state.activeKeyId === entry.id) {
+            state.activeKeyId = state.apiKeys[0]?.id || "";
+          }
+          renderApiKeyList();
+          updateKeyToolBadge();
+          await saveCurrentAiSettings();
+        };
+        list.appendChild(row);
+      });
+    }
+
+    function updateKeyToolBadge() {
+      const hasKey = Boolean(getActiveApiKey());
+      const count = state.apiKeys.length;
+      const btn = document.getElementById("apiKeyToolBtn");
+      btn.style.borderColor = hasKey ? "rgba(0, 210, 255, 0.4)" : "rgba(251, 191, 36, 0.5)";
+      btn.style.color = hasKey ? "var(--accent)" : "#FDE68A";
+      document.getElementById("apiKeyStatusLbl").textContent = hasKey
+        ? `${count} key${count === 1 ? "" : "s"} stored`
+        : "No API key set";
+    }
+
+    document.getElementById("apiKeyToolBtn").addEventListener("click", () => {
+      document.getElementById("opacityPopover").classList.remove("open");
+      document.getElementById("opacityBadgeBtn").classList.remove("open");
+      document.getElementById("libraryPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.remove("open");
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      const pop = document.getElementById("apiPopover");
+      const open = pop.classList.toggle("open");
+      if (open) document.getElementById("apiKeyInput").focus();
+    });
+
+    document.getElementById("addApiKeyBtn").addEventListener("click", async () => {
+      const rawKey = document.getElementById("apiKeyInput").value.trim();
+      if (!rawKey) {
+        document.getElementById("apiKeyInput").focus();
+        return;
+      }
+      const existing = state.apiKeys.find(k => k.key === rawKey);
+      if (existing) {
+        state.activeKeyId = existing.id;
+      } else {
+        const lbl = document.getElementById("keyLabelInput").value.trim() || `Key ${state.apiKeys.length + 1}`;
+        const newEntry = { id: `k_${Date.now()}`, label: lbl, key: rawKey };
+        state.apiKeys.push(newEntry);
+        state.activeKeyId = newEntry.id;
+      }
+      document.getElementById("apiKeyInput").value = "";
+      document.getElementById("keyLabelInput").value = "";
+      renderApiKeyList();
+      updateKeyToolBadge();
+      await saveCurrentAiSettings();
+      showToast(`Saved ${state.apiKeys.length} API key(s)`);
+    });
+
+    document.getElementById("saveApiOnlyBtn").addEventListener("click", async () => {
+      const typed = document.getElementById("apiKeyInput").value.trim();
+      if (typed) {
+        document.getElementById("addApiKeyBtn").click();
+      } else {
+        await saveCurrentAiSettings();
+        updateKeyToolBadge();
+      }
+      document.getElementById("apiPopover").classList.remove("open");
+    });
+
+    async function saveCurrentAiSettings() {
+      const selModel = document.getElementById("modelSelect").value;
+      const model = selModel === "__custom__"
+        ? (document.getElementById("customModelInput").value.trim() || "gemini-3.5-flash-lite")
+        : selModel;
+      return window.pywebview.api.save_ai_settings({
+        api_key: getActiveApiKey(),
+        api_keys: state.apiKeys,
+        active_key_id: state.activeKeyId,
+        auto_rotate_keys: document.getElementById("optRotateKeys").checked,
+        model_name: model,
+        subject: document.getElementById("subjectSelect").value,
+        color_mode: document.getElementById("colorModeSelect").value,
+        enable_pyq: document.getElementById("optPyq").checked,
+        enable_formulas: document.getElementById("optFormula").checked,
+        enable_flowcharts: document.getElementById("optFlowchart").checked,
+        add_legend: document.getElementById("optLegend").checked,
+        cross_page_ctx: document.getElementById("optContext").checked,
+      });
+    }
+
+    document.getElementById("openAiConfigBtn").onclick = () => {
+      document.getElementById("opacityPopover").classList.remove("open");
+      document.getElementById("opacityBadgeBtn").classList.remove("open");
+      document.getElementById("apiPopover").classList.add("open");
+    };
+    document.getElementById("closeApiPopBtn").onclick = () => {
+      document.getElementById("apiPopover").classList.remove("open");
+    };
+
+    function persistUiPrefs() {
+      window.pywebview.api.save_ui_prefs({
+        opacity: state.opacity,
+        swatches: state.swatches,
+      });
+    }
+
+    // Outside-click & modal backdrop close for popovers and modal
+    document.addEventListener("mousedown", (e) => {
+      if (!e.target.closest(".popover, #savedLibBtn, #pageManagerBtn, #railAddPageBtn, #apiKeyToolBtn, #updateToolBtn, #savePdfBtn, #opacityBadgeBtn, #quickAddSwatchBtn, #openAiConfigBtn")) {
+        closeAllPopovers();
+      }
+    });
+    document.getElementById("bookCustomModal").addEventListener("mousedown", (e) => {
+      if (e.target === e.currentTarget) closeBookLookModal();
+    });
+
+    // Keyboard shortcuts: 1-9, 0, L, M, A, S + custom swatch keys; Ctrl+Z / Ctrl+Y / Ctrl+S; Escape
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("startupSplash") && (e.key === "Escape" || e.key === " ")) {
+        e.preventDefault();
+        dismissSplash();
+        return;
+      }
+      if (e.key === "Escape") {
+        if (document.getElementById("bookCustomModal").classList.contains("open")) {
+          closeBookLookModal();
+          return;
+        }
+        closeAllPopovers();
+      }
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (state.pdfPath) runAutoSave(false).then(() => showToast("Saved in App"));
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toUpperCase();
+        const matchIdx = state.swatches.findIndex(s => String(s.key || "").toUpperCase() === k);
+        if (matchIdx >= 0) {
+          state.activeSwatchIdx = matchIdx;
+          setToolMode("highlight");
+          renderSwatches();
+        }
+      }
+    });
+
+    // =========================================================================
+    // Auto-Highlight & Save PDF
+    // =========================================================================
+    document.getElementById("autoHighlightBtn").onclick = () => {
+      if (!getActiveApiKey()) {
+        document.getElementById("apiPopover").classList.add("open");
+        document.getElementById("apiKeyInput").focus();
+        return;
+      }
+      triggerAutoHighlight();
+    };
+
+    document.getElementById("confirmAutoBtn").onclick = async () => {
+      const typed = document.getElementById("apiKeyInput").value.trim();
+      if (typed) {
+        await document.getElementById("addApiKeyBtn").click();
+      }
+      if (!getActiveApiKey()) {
+        document.getElementById("apiKeyInput").focus();
+        return;
+      }
+      await saveCurrentAiSettings();
+      updateKeyToolBadge();
+      document.getElementById("apiPopover").classList.remove("open");
+      if (state.pdfPath) {
+        triggerAutoHighlight();
+      } else {
+        showToast("API key saved. Open a PDF to run Auto-Highlight.");
+      }
+    };
+
+    function onActiveKeyRotated(newKeyId, newLabel) {
+      state.activeKeyId = newKeyId;
+      renderApiKeyList();
+      updateKeyToolBadge();
+    }
+
+    async function triggerAutoHighlight() {
+      if (state.isRunningAI || !state.pdfPath) return;
+      const key = getActiveApiKey();
+      const selModel = document.getElementById("modelSelect").value;
+      const model = selModel === "__custom__"
+        ? (document.getElementById("customModelInput").value.trim() || "gemini-3.5-flash-lite")
+        : selModel;
+      const activeSwatches = state.swatches.filter(s => s.enabled !== false);
+      if (activeSwatches.length === 0) {
+        showToast("Select at least 1 colour in Appearance");
+        return;
+      }
+      const res = await window.pywebview.api.start_auto_highlight({
+        api_key: key,
+        api_keys: state.apiKeys,
+        active_key_id: state.activeKeyId,
+        auto_rotate_keys: document.getElementById("optRotateKeys").checked,
+        model_name: model,
+        subject: document.getElementById("subjectSelect").value,
+        color_mode: document.getElementById("colorModeSelect").value,
+        page_range: document.getElementById("pageRangeInput").value.trim() || "All",
+        enable_pyq: document.getElementById("optPyq").checked,
+        enable_formulas: document.getElementById("optFormula").checked,
+        enable_flowcharts: document.getElementById("optFlowchart").checked,
+        add_legend: document.getElementById("optLegend").checked,
+        cross_page_ctx: document.getElementById("optContext").checked,
+        swatches: activeSwatches,
+        all_swatches: state.swatches,
+      });
+      if (res && res.started) {
+        state.isRunningAI = true;
+        state._batchUndo = {};
+        document.getElementById("autoHighlightBtn").disabled = true;
+        document.getElementById("topProgressTrack").classList.add("active");
+        document.getElementById("topProgressFill").style.width = "0%";
+        document.getElementById("statusText").textContent = `Highlighting Page 1 of ${state.totalPages}...`;
+        document.getElementById("statusPill").classList.add("visible");
+      } else if (res && res.error) {
+        showToast(res.error);
+      }
+    }
+
+    document.getElementById("stopAiBtn").onclick = () => {
+      window.pywebview.api.stop_auto_highlight();
+      document.getElementById("statusText").textContent = "Stopping...";
+    };
+
+    function onAiProgress(done, total, msg) {
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById("topProgressFill").style.width = `${pct}%`;
+      document.getElementById("statusText").textContent = msg;
+    }
+
+    function onPageAnnotated(pageIdx, payload) {
+      if (Array.isArray(payload.highlights) && payload.highlights.length > 0) {
+        if (!state.highlights[pageIdx]) state.highlights[pageIdx] = [];
+        const added = payload.highlights.map(h => ({
+          id: `ai_${state.nextId++}`,
+          colorHex: h.colorHex,
+          colorId: h.colorId,
+          rects: h.rects,
+        }));
+        state.highlights[pageIdx].push(...added);
+        if (!state._batchUndo) state._batchUndo = {};
+        state._batchUndo[pageIdx] = added;
+        renderPageHighlights(pageIdx);
+      }
+      if (Array.isArray(payload.topicMap)) {
+        state.topicMap = payload.topicMap;
+      }
+      if (payload.annots) {
+        const existingTbs = (state.annots[pageIdx] && state.annots[pageIdx].textboxes) || [];
+        state.annots[pageIdx] = { ...payload.annots, textboxes: existingTbs };
+        renderPageAnnots(pageIdx);
+      }
+      scheduleAutoSave();
+    }
+
+    function onAiFinished(res) {
+      state.isRunningAI = false;
+      document.getElementById("autoHighlightBtn").disabled = false;
+      document.getElementById("topProgressTrack").classList.remove("active");
+      if (state._batchUndo && Object.keys(state._batchUndo).length > 0) {
+        state.undoStack.push({ type: "batch", added: state._batchUndo });
+        state.redoStack = [];
+        updateUndoRedoUI();
+      }
+      state._batchUndo = null;
+      runAutoSave(true);
+      if (res && res.error) {
+        document.getElementById("statusText").textContent = res.error;
+        if (/401|403|429|API|key|quota/i.test(res.error)) {
+          document.getElementById("apiPopover").classList.add("open");
+        }
+        setTimeout(() => document.getElementById("statusPill").classList.remove("visible"), 4500);
+      } else {
+        document.getElementById("statusPill").classList.remove("visible");
+      }
+    }
+
+    let _toastTimer = null;
+    function showToast(msg) {
+      if (_toastTimer) clearTimeout(_toastTimer);
+      document.getElementById("statusText").textContent = msg;
+      document.getElementById("statusPill").classList.add("visible");
+      _toastTimer = setTimeout(() => {
+        _toastTimer = null;
+        if (!state.isRunningAI) document.getElementById("statusPill").classList.remove("visible");
+      }, 3400);
+    }
+
+    document.getElementById("savePdfBtn").onclick = () => {
+      if (!state.pdfPath) return;
+      document.getElementById("apiPopover").classList.remove("open");
+      document.getElementById("libraryPopover").classList.remove("open");
+      document.getElementById("pageManagerPopover").classList.remove("open");
+      document.getElementById("savePopover").classList.toggle("open");
+    };
+
+    document.getElementById("saveInAppBtn").onclick = async () => {
+      document.getElementById("savePopover").classList.remove("open");
+      const res = await runAutoSave(false);
+      if (res && res.ok) showToast("Saved inside Chroma NCERT library");
+    };
+
+    document.getElementById("exportPdfAsBtn").onclick = async () => {
+      document.getElementById("savePopover").classList.remove("open");
+      if (!state.pdfPath) return;
+      const res = await window.pywebview.api.save_pdf_dialog({
+        opacity: state.opacity,
+        highlights: state.highlights,
+        annots: state.annots,
+        topicMap: state.topicMap,
+        add_legend: document.getElementById("optLegend").checked,
+        enable_pyq: document.getElementById("optPyq").checked,
+        enable_formulas: document.getElementById("optFormula").checked,
+        enable_flowcharts: document.getElementById("optFlowchart").checked,
+        swatches: state.swatches.filter(s => s.enabled !== false),
+      });
+      if (res && res.saved_path) {
+        showToast(`Exported: ${res.filename}`);
+      } else if (res && res.error) {
+        showToast(res.error);
+      }
+    };
+
+    // =========================================================================
+    // App Version & Self-Updater UI
+    // =========================================================================
+    let _latestUpdateMeta = null;
+
+    document.getElementById("updateToolBtn").addEventListener("click", () => {
+      closeAllPopovers("updatePopover");
+      document.getElementById("updatePopover").classList.toggle("open");
+    });
+    document.getElementById("closeUpdatePopBtn").addEventListener("click", () => {
+      document.getElementById("updatePopover").classList.remove("open");
+    });
+
+    document.getElementById("saveUpdateSrcBtn").addEventListener("click", async () => {
+      const repo = document.getElementById("updRepoInput").value.trim() || "aarush230908-lgtm/chroma-ncert";
+      const url = document.getElementById("updUrlInput").value.trim();
+      const autoChk = document.getElementById("optAutoUpdate").checked;
+      await window.pywebview.api.save_update_settings({
+        update_repo: repo,
+        update_url: url,
+        auto_check_updates: autoChk,
+      });
+      showToast("Update settings saved");
+      checkForAppUpdates(false);
+    });
+
+    async function checkForAppUpdates(silent = false) {
+      const statusEl = document.getElementById("updStatusText");
+      const notesEl = document.getElementById("updNotesBox");
+      const instBtn = document.getElementById("installUpdateBtn");
+      const toolBtn = document.getElementById("updateToolBtn");
+      const lblEl = document.getElementById("updateBtnLabel");
+      if (!silent) statusEl.textContent = "Checking for updates...";
+
+      try {
+        const res = await window.pywebview.api.check_for_updates({
+          update_repo: document.getElementById("updRepoInput").value.trim(),
+          update_url: document.getElementById("updUrlInput").value.trim(),
+        });
+        if (!res) return;
+        if (res.ok && res.update_available) {
+          _latestUpdateMeta = res;
+          toolBtn.classList.add("has-update");
+          lblEl.textContent = `Update v${res.latest_version}`;
+          const mb = res.size_bytes ? ` (${(res.size_bytes / (1024 * 1024)).toFixed(1)} MB)` : "";
+          statusEl.textContent = `New version v${res.latest_version} available!${mb}`;
+          instBtn.style.display = res.download_url ? "inline-flex" : "none";
+          instBtn.disabled = false;
+          if (res.notes) {
+            notesEl.style.display = "block";
+            notesEl.textContent = res.notes;
+          } else {
+            notesEl.style.display = "none";
+          }
+          if (!silent) showToast(`Update v${res.latest_version} ready to install`);
+        } else if (res.ok) {
+          _latestUpdateMeta = res;
+          toolBtn.classList.remove("has-update");
+          lblEl.textContent = `v${state.appVersion || "1.0.0"}`;
+          statusEl.textContent = `You're up to date (v${res.current_version}).`;
+          notesEl.style.display = "none";
+          instBtn.style.display = "none";
+        } else {
+          toolBtn.classList.remove("has-update");
+          lblEl.textContent = `v${state.appVersion || "1.0.0"}`;
+          if (!silent) {
+            statusEl.textContent = res.error || "Unable to check for updates.";
+            notesEl.style.display = "none";
+            instBtn.style.display = "none";
+          }
+        }
+      } catch (_) {
+        if (!silent) statusEl.textContent = "Update check could not complete.";
+      }
+    }
+
+    document.getElementById("checkUpdateBtn").addEventListener("click", () => checkForAppUpdates(false));
+
+    document.getElementById("installUpdateBtn").addEventListener("click", async () => {
+      if (!_latestUpdateMeta || !_latestUpdateMeta.download_url) return;
+      document.getElementById("installUpdateBtn").disabled = true;
+      document.getElementById("updProgressWrap").style.display = "flex";
+      document.getElementById("updProgressFill").style.width = "4%";
+      document.getElementById("updProgressText").textContent = "Starting download...";
+      const res = await window.pywebview.api.start_update_download({
+        download_url: _latestUpdateMeta.download_url,
+        sha256: _latestUpdateMeta.sha256 || "",
+      });
+      if (res && res.error) {
+        onUpdateError(res.error);
+      }
+    });
+
+    document.getElementById("updateFromFileBtn").addEventListener("click", async () => {
+      const res = await window.pywebview.api.install_update_from_file();
+      if (res && res.error) {
+        showToast(res.error);
+        document.getElementById("updStatusText").textContent = res.error;
+      }
+    });
+
+    function onUpdateProgress(pct, msg) {
+      document.getElementById("updProgressWrap").style.display = "flex";
+      document.getElementById("updProgressFill").style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      document.getElementById("updProgressText").textContent = msg || "";
+      document.getElementById("updStatusText").textContent = msg || "Updating...";
+    }
+
+    function onUpdateError(msg) {
+      document.getElementById("installUpdateBtn").disabled = false;
+      document.getElementById("updProgressWrap").style.display = "none";
+      document.getElementById("updStatusText").textContent = msg || "Update failed.";
+      showToast(msg || "Update failed");
+    }
+  </script>
+</body>
+</html>

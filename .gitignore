@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.tmp
+*.bak
+.github_token.txt
+installer/*.gz
+gemini-code-*.py
+ncert_highlighter_app.spec
